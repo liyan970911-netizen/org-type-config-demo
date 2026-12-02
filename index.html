@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>组织类型配置 · HiUI Demo V2</title>
+<style>
+  :root{
+    /* HiUI v5 tokens（参照官方 Demo） */
+    --hi-blue:#2660ff; --hi-blue-hover:#4d82ff; --hi-blue-active:#1843d2;
+    --hi-blue-light:#e5ecff; --hi-blue-50:#edf2ff; --hi-blue-deep:#051879;
+    --text-1:#1a1d26; --text-2:#60636b; --text-3:#91959e;
+    --border:#dbdde0; --border-light:#e6e8eb;
+    --bg-page:#f5f7fa; --bg-card:#ffffff; --bg-header:#f2f4f7; --bg-hover:#f2f4f7;
+    --red:#fa4646; --red-light:#ffe0db; --green:#24b237; --green-light:#e4fce3;
+    --orange:#f70; --orange-light:#fff0db; --orange-deep:#792c00;
+    --radius:4px; --radius-s:2px; --radius-lg:6px;
+    --shadow-modal:0 8px 40px rgba(26,29,38,.16);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:"MiSans","MiSans VF",-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg-page); color:var(--text-1); font-size:14px; line-height:22px;
+    -webkit-font-smoothing:antialiased;
+  }
+  /* ===== 顶部 ===== */
+  .app-header{
+    height:56px; background:var(--bg-card); border-bottom:1px solid var(--border-light);
+    display:flex; align-items:center; padding:0 24px; gap:12px;
+    position:sticky; top:0; z-index:50;
+  }
+  .app-header .logo{width:28px; height:28px; border-radius:8px; background:var(--hi-blue);
+    color:#fff; display:flex; align-items:center; justify-content:center; font-weight:600; font-size:15px;}
+  .app-header h1{font-size:17px; font-weight:600;}
+  .badge{
+    display:inline-flex; align-items:center; height:22px; padding:0 8px; border-radius:var(--radius-s);
+    font-size:12px; font-weight:500;
+  }
+  .badge-blue{background:var(--hi-blue-light); color:var(--hi-blue-deep);}
+  .badge-gray{background:var(--bg-hover); color:var(--text-2);}
+  .badge-green{background:var(--green-light); color:var(--green);}
+  .badge-orange{background:var(--orange-light); color:var(--orange-deep);}
+  .header-right{margin-left:auto; display:flex; align-items:center; gap:8px; color:var(--text-3); font-size:13px;}
+
+  /* ===== 顶部导航（HiUI Button 风格：选中实心主色，未选线框） ===== */
+  .page-bar{padding:20px 24px 0; display:flex; gap:12px; align-items:center;}
+  .page-tab{
+    height:36px; padding:0 18px; font-size:15px; font-weight:500; color:var(--text-1);
+    background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-s);
+    cursor:pointer; user-select:none; display:inline-flex; align-items:center;
+    transition:all .15s; font-family:inherit;
+  }
+  .page-tab:hover{background:var(--bg-hover);}
+  .page-tab.active{background:var(--hi-blue); border-color:var(--hi-blue); color:#fff; font-weight:600;}
+
+  /* ===== 渠道 Tab（HiUI Button 风格） ===== */
+  .channel-bar{padding:12px 24px 0; display:flex; align-items:center; gap:12px;}
+  .channel-tab{
+    height:32px; padding:0 16px; font-size:14px; font-weight:500; color:var(--text-1);
+    background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-s);
+    cursor:pointer; user-select:none; display:inline-flex; align-items:center;
+    transition:all .15s; font-family:inherit;
+  }
+  .channel-tab:hover{background:var(--bg-hover);}
+  .channel-tab.active{background:var(--hi-blue); border-color:var(--hi-blue); color:#fff;}
+  .channel-tip{margin-left:auto; color:var(--text-3); font-size:12px;}
+
+  /* ===== 内容区 ===== */
+  .main{padding:20px 24px 60px;}
+  .section{display:none;}
+  .section.active{display:block;}
+  .panel{background:var(--bg-card); border-radius:var(--radius); border:1px solid var(--border-light);}
+  .panel-head{
+    display:flex; align-items:center; padding:16px 20px; border-bottom:1px solid var(--border-light);
+  }
+  .panel-head h2{font-size:16px; font-weight:600;}
+  .panel-head .sub{margin-left:10px; color:var(--text-3); font-size:12px;}
+  .panel-head .actions{margin-left:auto; display:flex; gap:8px;}
+  .panel-body{padding:16px 20px;}
+
+  /* ===== 搜索区 ===== */
+  .search-bar{display:flex; gap:16px; align-items:flex-end; flex-wrap:wrap; margin-bottom:16px;}
+  .field{display:flex; flex-direction:column; gap:6px;}
+  .field-label{font-size:13px; color:var(--text-2);}
+  .input, .select{
+    height:32px; border:1px solid var(--border); border-radius:var(--radius-s);
+    padding:0 10px; font-size:14px; color:var(--text-1); outline:none; background:var(--bg-card);
+    font-family:inherit; width:200px;
+  }
+  .input:focus, .select:focus{border-color:var(--hi-blue); box-shadow:0 0 0 2px var(--hi-blue-light);}
+  .input::placeholder{color:var(--text-3);}
+  .input[disabled]{background:var(--bg-hover); color:var(--text-3); cursor:not-allowed;}
+  /* 数字输入框去掉自动增减按钮 */
+  input[type="number"]{-moz-appearance:textfield; appearance:textfield;}
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none; margin:0;}
+
+  /* ===== 按钮 ===== */
+  .btn{
+    height:32px; padding:0 14px; border-radius:var(--radius-s); font-size:14px; font-weight:500;
+    cursor:pointer; border:1px solid var(--border); background:var(--bg-card); color:var(--text-1);
+    display:inline-flex; align-items:center; gap:6px; font-family:inherit; transition:all .15s;
+  }
+  .btn:hover{background:var(--bg-hover);}
+  .btn-primary{background:var(--hi-blue); border-color:var(--hi-blue); color:#fff;}
+  .btn-primary:hover{background:var(--hi-blue-hover); border-color:var(--hi-blue-hover); color:#fff;}
+  .btn-danger{color:var(--red); border-color:var(--red);}
+  .btn-danger:hover{background:var(--red-light); color:var(--red); border-color:var(--red);}
+  .btn-link{border:none; background:none; color:var(--hi-blue); padding:0 6px; height:auto;}
+  .btn-link:hover{text-decoration:underline; color:var(--hi-blue-hover);}
+  .btn-link.danger{color:var(--red);}
+  .btn[disabled]{opacity:.5; cursor:not-allowed;}
+
+  /* ===== 表格 ===== */
+  table.hi-table{width:100%; border-collapse:collapse; font-size:14px;}
+  .hi-table th{
+    background:var(--bg-header); color:var(--text-2); font-weight:500; text-align:left;
+    padding:11px 14px; border-bottom:1px solid var(--border); white-space:nowrap;
+  }
+  .hi-table td{
+    padding:13px 14px; border-bottom:1px solid var(--border-light); color:var(--text-1);
+    vertical-align:middle;
+  }
+  .hi-table tbody tr:hover{background:var(--bg-hover);}
+  .cell-ellipsis{max-width:380px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:inline-block; vertical-align:bottom;}
+  .num{font-variant-numeric:tabular-nums;}
+
+  /* ===== 链路（HiUI Tag filled-primary 风格：浅蓝底 + 深蓝字） ===== */
+  .chain-preview{
+    display:flex; align-items:center; flex-wrap:wrap; gap:6px; padding:10px 12px;
+    background:var(--bg-header); border-radius:var(--radius-s); font-size:13px;
+  }
+  .chain-node{
+    background:var(--hi-blue-light); color:var(--hi-blue-deep); border:none;
+    border-radius:var(--radius-s); padding:2px 8px; font-weight:500; white-space:nowrap;
+  }
+  .chain-node.fixed{background:#edeff2; color:var(--text-2); border:none;}
+  .chain-arrow{color:var(--hi-blue); font-weight:600;}
+  .chain-text{
+    display:inline-block; background:var(--hi-blue-light); color:var(--hi-blue-deep);
+    border-radius:var(--radius-s); padding:2px 8px; font-size:13px; line-height:20px;
+  }
+  .chain-text .chain-arrow{color:var(--hi-blue); margin:0 2px;}
+
+  /* ===== 提示图标 tooltip ===== */
+  .tip-icon{
+    display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px;
+    border-radius:50%; background:var(--text-3); color:#fff; font-size:11px; cursor:help;
+    position:relative; flex-shrink:0; user-select:none;
+  }
+  .tip-icon:hover .tip-pop{display:block;}
+  .tip-pop{
+    display:none; position:absolute; top:22px; left:50%; transform:translateX(-50%);
+    width:340px; background:var(--text-1); color:#fff; font-size:12px; line-height:19px;
+    padding:10px 12px; border-radius:6px; z-index:100; font-weight:400; text-align:left;
+  }
+  .tip-pop.right{left:auto; right:0; transform:none;}
+
+  /* ===== 弹窗 ===== */
+  .modal-mask{
+    display:none; position:fixed; inset:0; background:rgba(26,29,38,.45); z-index:200;
+    align-items:center; justify-content:center;
+  }
+  .modal-mask.open{display:flex;}
+  .modal{
+    background:var(--bg-card); border-radius:var(--radius-lg); box-shadow:var(--shadow-modal);
+    width:560px; max-width:92vw; max-height:86vh; display:flex; flex-direction:column;
+    animation:pop .18s ease-out;
+  }
+  .modal.wide{width:680px;}
+  @keyframes pop{from{opacity:0; transform:scale(.96);} to{opacity:1; transform:scale(1);}}
+  .modal-head{
+    padding:18px 24px 12px; display:flex; align-items:center;
+  }
+  .modal-head h3{font-size:16px; font-weight:600;}
+  .modal-close{
+    margin-left:auto; width:24px; height:24px; border-radius:4px; border:none; background:none;
+    color:var(--text-3); font-size:18px; cursor:pointer; line-height:1;
+  }
+  .modal-close:hover{background:var(--bg-hover); color:var(--text-1);}
+  .modal-body{padding:8px 24px 20px; overflow-y:auto;}
+  .modal-foot{padding:14px 24px 20px; display:flex; justify-content:flex-end; gap:10px;}
+
+  /* ===== 表单 ===== */
+  .form-row{margin-bottom:18px;}
+  .form-label{
+    display:flex; align-items:center; gap:6px; font-size:14px; color:var(--text-1);
+    margin-bottom:7px; font-weight:500;
+  }
+  .form-label .req{color:var(--red);}
+  .form-hint{font-size:12px; color:var(--text-3); margin-top:5px;}
+  .form-hint.err{color:var(--red);}
+  .input.full, .select.full{width:100%;}
+
+  /* ===== 多选面板 ===== */
+  .pick-panel{
+    border:1px solid var(--border); border-radius:var(--radius-s); max-height:220px; overflow-y:auto;
+  }
+  .pick-row{
+    display:flex; align-items:center; gap:10px; padding:8px 12px; border-bottom:1px solid var(--border-light);
+  }
+  .pick-row:last-child{border-bottom:none;}
+  .pick-row:hover{background:var(--bg-hover);}
+  .pick-row.disabled{opacity:.55;}
+  input[type="checkbox"], input[type="radio"]{
+    width:16px; height:16px; accent-color:var(--hi-blue); cursor:pointer; flex-shrink:0;
+  }
+  .pick-name{font-size:13px; flex:1;}
+  .pick-name b{font-weight:600;}
+  .pick-name .muted{color:var(--text-3); margin-left:6px; font-size:12px;}
+  .gran-select{width:130px; height:28px; font-size:13px;}
+
+  /* ===== 国家网格 ===== */
+  .country-grid{
+    display:grid; grid-template-columns:repeat(4, 1fr); gap:8px;
+    border:1px solid var(--border); border-radius:var(--radius-s); padding:12px; max-height:200px; overflow-y:auto;
+  }
+  .country-item{display:flex; align-items:center; gap:7px; padding:4px 6px; border-radius:4px;}
+  .country-item:hover{background:var(--bg-hover);}
+  .country-item .bind-tag{
+    margin-left:auto; font-size:11px; color:var(--orange-deep); background:var(--orange-light);
+    padding:1px 6px; border-radius:var(--radius-s); white-space:nowrap;
+  }
+  .chip-list{display:flex; flex-wrap:wrap; gap:8px;}
+  .chip{
+    display:inline-flex; align-items:center; gap:6px; height:26px; padding:0 5px 0 8px;
+    background:#e6e8eb; color:var(--text-1); border-radius:var(--radius-s); font-size:13px;
+  }
+  .chip .x{
+    width:16px; height:16px; border-radius:var(--radius-s); border:none; background:rgba(26,29,38,.12);
+    color:var(--text-2); cursor:pointer; font-size:12px; line-height:1; display:flex; align-items:center; justify-content:center;
+  }
+  .chip .x:hover{background:var(--hi-blue); color:#fff;}
+  .picked-box{
+    margin-top:10px; background:var(--hi-blue-50); border-radius:var(--radius-s); padding:10px 12px;
+  }
+  .picked-title{font-size:12px; color:var(--hi-blue); margin-bottom:7px; font-weight:600;}
+
+  /* ===== 迁移/警示弹窗文案 ===== */
+  .warn-block{
+    background:var(--orange-light); border:1px solid #ffd591; border-radius:var(--radius-s);
+    padding:12px 14px; margin-bottom:14px;
+  }
+  .warn-title{color:var(--orange-deep); font-weight:600; margin-bottom:8px; display:flex; gap:6px; align-items:center;}
+  .warn-block ol{margin-left:18px;}
+  .warn-block li{margin-bottom:5px; color:var(--text-1); font-size:13px; line-height:21px;}
+  .warn-block li.sub{margin-left:0; list-style:none; color:var(--text-2);}
+  .danger-block{
+    background:var(--red-light); border:1px solid #ffb3aa; border-radius:var(--radius-s);
+    padding:12px 14px; color:var(--text-1); font-size:13px; line-height:21px;
+  }
+
+  /* ===== 场景说明卡片 ===== */
+  .scene-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:16px;}
+  .scene-card{
+    background:var(--bg-card); border:1px solid var(--border-light); border-radius:var(--radius);
+    padding:20px;
+  }
+  .scene-card .scene-tag{margin-bottom:10px;}
+  .scene-card h3{font-size:15px; margin-bottom:10px;}
+  .scene-card .step{display:flex; gap:8px; margin-bottom:8px; font-size:13px; color:var(--text-2); line-height:20px;}
+  .scene-card .step .no{
+    flex-shrink:0; width:18px; height:18px; border-radius:50%; background:var(--hi-blue-light);
+    color:var(--hi-blue); font-size:11px; display:flex; align-items:center; justify-content:center; margin-top:1px;
+  }
+  .scene-note{
+    margin-top:14px; background:var(--bg-header); border-radius:var(--radius-s); padding:16px 20px;
+    font-size:13px; color:var(--text-2); line-height:22px;
+  }
+
+  /* ===== Toast ===== */
+  .toast{
+    position:fixed; top:72px; left:50%; transform:translateX(-50%) translateY(-12px);
+    background:rgba(26,29,38,.92); color:#fff; padding:9px 18px; border-radius:var(--radius); font-size:14px;
+    opacity:0; pointer-events:none; transition:all .25s; z-index:999; max-width:70vw;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<!-- ============ 顶部 ============ -->
+<header class="app-header">
+  <div class="logo">组</div>
+  <h1>组织类型配置</h1>
+  <span class="badge badge-blue">HiUI Demo V3</span>
+  <span class="badge badge-gray">产研专用配置后台</span>
+  <div class="header-right">基于《组织类型》方案 · 2026-12-02</div>
+</header>
+
+<!-- ============ 页面 Tab（一级：模块） ============ -->
+<nav class="page-bar" id="pageBar">
+  <div class="page-tab active" data-page="type">组织类型管理</div>
+  <div class="page-tab" data-page="chain">组织关系链管理</div>
+  <div class="page-tab" data-page="scene">场景说明</div>
+</nav>
+
+<!-- ============ 渠道 Tab（二级：渠道） ============ -->
+<nav class="channel-bar" id="channelBar">
+  <div class="channel-tab active" data-ch="sell">销售</div>
+  <div class="channel-tab" data-ch="deliver">交付</div>
+  <div class="channel-tab" data-ch="service">服务</div>
+  <div class="channel-tip">销交服从枚举起完全隔离，数据互不相通</div>
+</nav>
+
+<main class="main">
+
+  <!-- ================= 组织类型管理 ================= -->
+  <section class="section active" id="sec-type">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>组织类型管理</h2>
+        <span class="sub" id="typeSub">当前渠道：销售</span>
+        <div class="actions">
+          <button class="btn btn-primary" onclick="openTypeModal()">＋ 新增组织类型</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="search-bar">
+          <div class="field"><span class="field-label">组织类型ID</span><input class="input" id="typeSearchId" placeholder="请输入类型ID" oninput="renderTypes()"></div>
+          <div class="field"><span class="field-label">组织类型名称</span><input class="input" id="typeNameId" placeholder="请输入名称" oninput="renderTypes()"></div>
+          <button class="btn" onclick="document.getElementById('typeSearchId').value='';document.getElementById('typeNameId').value='';renderTypes()">重置</button>
+        </div>
+        <table class="hi-table">
+          <thead>
+            <tr>
+              <th style="width:120px">组织类型ID</th>
+              <th style="width:180px">组织类型名称</th>
+              <th style="width:110px">排序值 rank</th>
+              <th style="width:170px">使用该类型的关系链数量</th>
+              <th>涉及国家</th>
+              <th style="width:100px">操作</th>
+            </tr>
+          </thead>
+          <tbody id="typeTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 关系链管理 ================= -->
+  <section class="section" id="sec-chain">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>组织关系链管理</h2>
+        <span class="sub" id="chainSub">当前渠道：销售</span>
+        <div class="actions">
+          <button class="btn btn-primary" onclick="openChainModal()">＋ 新增关系链</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="search-bar">
+          <div class="field"><span class="field-label">组织关系链ID</span><input class="input" id="chainSearchId" placeholder="请输入关系链ID" oninput="renderChains()"></div>
+          <div class="field"><span class="field-label">组织类型（多选）</span>
+            <select class="select" id="chainSearchType" onchange="renderChains()">
+              <option value="">全部组织类型</option>
+            </select>
+          </div>
+          <div class="field"><span class="field-label">关联国家（多选）</span>
+            <select class="select" id="chainSearchCountry" onchange="renderChains()">
+              <option value="">全部国家</option>
+            </select>
+          </div>
+          <button class="btn" onclick="document.getElementById('chainSearchId').value='';document.getElementById('chainSearchType').value='';document.getElementById('chainSearchCountry').value='';renderChains()">重置</button>
+        </div>
+        <table class="hi-table">
+          <thead>
+            <tr>
+              <th style="width:150px">关系链ID</th>
+              <th>组织类型（链路）</th>
+              <th style="width:320px">适用国家</th>
+              <th style="width:110px">操作</th>
+            </tr>
+          </thead>
+          <tbody id="chainTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 场景说明 ================= -->
+  <section class="section" id="sec-scene">
+    <div class="scene-grid">
+      <div class="scene-card">
+        <span class="badge badge-blue scene-tag">场景 1</span>
+        <h3>某国家需要新增中间层级</h3>
+        <div class="step"><span class="no">1</span><span>新建包含该层级的全新关系链</span></div>
+        <div class="step"><span class="no">2</span><span>将目标国家从旧链路迁移至新链路</span></div>
+        <div class="step"><span class="no">3</span><span>系统按同类型ID自动匹配层级、生成新增层级节点，下级节点自动挂载</span></div>
+        <div class="step"><span class="no">4</span><span>人员&amp;数据：组织节点ID不变；新增层级的人员由运营手动添加</span></div>
+      </div>
+      <div class="scene-card">
+        <span class="badge badge-orange scene-tag">场景 2</span>
+        <h3>换绑到更短链路（旧链路存在独有层级）</h3>
+        <div class="step"><span class="no">1</span><span>新建更短的全新关系链</span></div>
+        <div class="step"><span class="no">2</span><span>将目标国家迁移至新链路，按同类型ID自动映射层级</span></div>
+        <div class="step"><span class="no">3</span><span>匹配失败的存量节点自动置为无效</span></div>
+        <div class="step"><span class="no">4</span><span>弹窗提前告知：缺少的类型、将停用的组织节点清单</span></div>
+      </div>
+      <div class="scene-card">
+        <span class="badge badge-green scene-tag">场景 3</span>
+        <h3>链路划分粒度变更</h3>
+        <div class="step"><span class="no">1</span><span>直接变更原链路上组织类型的划分粒度（只允许由大变小）</span></div>
+        <div class="step"><span class="no">2</span><span>真实组织节点的组织归属从旧粒度自动匹配到新粒度</span></div>
+        <div class="step"><span class="no">3</span><span>示例：大区粒度一级地址→二级地址，大区A归属由【河南省】自动拓展为【郑州市、开封市、洛阳市…】</span></div>
+      </div>
+    </div>
+    <div class="scene-note">
+      <b>通用约定：</b>关系链默认包含 全球总部 → 渠道总部（销售/交付/服务总部），门店为必选层级；链路最后一级不一定是门店（可能存在排序值高于门店的类型，如门店小组）；链路内层级必须排序值升序，禁止颠倒、禁止同排序值类型同链（同排序值自动置灰）；
+      一个国家在同一渠道内仅归属一条关系链；门店类型、全球总部、销售/交付/服务总部等通用节点下不校验组织数据。
+    </div>
+  </section>
+
+</main>
+
+<!-- ============ 弹窗：新增/编辑组织类型 ============ -->
+<div class="modal-mask" id="typeModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="typeModalTitle">新增组织类型</h3>
+      <button class="modal-close" onclick="closeModal('typeModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-label">
+          <span class="req">*</span>组织类型名称
+          <span class="tip-icon">?
+            <span class="tip-pop">
+              <b>业务含义：</b>值越小层级越靠上层，rank 越大层级越靠下层；同排序值支持多个不同名称的层级类型，但同排序值类型之间不允许互相挂接。<br>
+              <b>业务规则：</b>类型一经被任意一条组织层级关系链引用，排序值不可修改，仅组织层级类型名称可修改。
+            </span>
+          </span>
+        </div>
+        <input class="input full" id="typeName" maxlength="20" placeholder="最多20个字符，如：销售小区">
+        <div class="form-hint" id="typeNameHint">最多20个字符</div>
+      </div>
+      <div class="form-row">
+        <div class="form-label"><span class="req">*</span>排序值 rank</div>
+        <input class="input full" id="typeRank" type="number" step="10" placeholder="数字输入框，推荐步长10（10、20、30）">
+        <div class="form-hint" id="typeRankHint">最多两位小数；推荐 10/20/30… 预留间隙便于后续插入层级</div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('typeModal')">取消</button>
+      <button class="btn btn-primary" onclick="saveType()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 弹窗：新增/编辑关系链 ============ -->
+<div class="modal-mask" id="chainModal">
+  <div class="modal wide">
+    <div class="modal-head">
+      <h3 id="chainModalTitle">新增关系链</h3>
+      <button class="modal-close" onclick="closeModal('chainModal')">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="form-row">
+        <div class="form-label">
+          选择组织类型
+          <span class="tip-icon">?
+            <span class="tip-pop">
+              关系链默认包含 <b>全球总部、渠道总部（销售就是销售总部、交付就是交付总部、服务就是服务总部）、门店</b>，只需要选择其他组织类型即可。<br>
+              可选范围：当前渠道下的组织层级类型。选中后需选择每一个类型的划分粒度；<b>门店及其以下层级（如门店小组）无需选择划分粒度</b>。<br>
+              链路最后一级不一定是门店，可能存在排序值高于门店的类型（如门店小组）。
+            </span>
+          </span>
+        </div>
+        <div class="chain-preview" id="chainPreview"></div>
+        <div class="pick-panel" id="typePickList" style="margin-top:10px"></div>
+        <div class="form-hint">校验规则：链路内层级必须排序值升序，禁止排序值颠倒、禁止同排序值类型同时选入一条链路（勾选后同排序值类型自动置灰）；门店为必选层级；链路最后一级不一定是门店，可能存在排序值高于门店的类型（如门店小组）。</div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-label">
+          适用国家/地区
+          <span class="tip-icon">?
+            <span class="tip-pop right">
+              枚举选项：全球国家/地区列表（不含「全部」），支持多选。<br>
+              <b>约束：</b>一个国家在同一个渠道内仅归属一条关系链；勾选已绑定其他国家链路的国家时，将弹出迁移确认弹窗。
+            </span>
+          </span>
+        </div>
+        <input class="input full" id="countrySearch" placeholder="搜索国家/地区名称" oninput="renderCountryGrid()" style="margin-bottom:10px">
+        <div class="picked-box" id="pickedBox">
+          <div class="picked-title">已选择（<b id="pickedCountryCount">0</b>）</div>
+          <div class="chip-list" id="pickedChips"></div>
+        </div>
+        <div class="country-grid" id="countryGrid"></div>
+        <div class="form-hint">已选国家/地区自动置顶展示并汇总在「已选择」模块，支持搜索筛选，点 ✕ 可移除</div>
+      </div>
+
+      <div class="form-row" id="comboLockedTip" style="display:none">
+        <div class="danger-block">⚠️ 该关系链已分配国家（链路已投入使用），层级组合不可编辑；划分粒度仅可由大变小。</div>
+      </div>
+
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('chainModal')">取消</button>
+      <button class="btn btn-primary" onclick="saveChain()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 弹窗：国家迁移确认 ============ -->
+<div class="modal-mask" id="migrateModal">
+  <div class="modal wide">
+    <div class="modal-head">
+      <h3>国家迁移确认</h3>
+      <button class="modal-close" onclick="closeModal('migrateModal')">✕</button>
+    </div>
+    <div class="modal-body" id="migrateBody"></div>
+    <div class="modal-foot">
+      <button class="btn" onclick="cancelMigrate()">取消</button>
+      <button class="btn btn-primary" onclick="confirmMigrate()">确认迁移</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 弹窗：国家不允许删除 ============ -->
+<div class="modal-mask" id="nodelModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>国家不允许删除</h3>
+      <button class="modal-close" onclick="closeModal('nodelModal')">✕</button>
+    </div>
+    <div class="modal-body" id="nodelBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-primary" onclick="closeModal('nodelModal')">我知道了</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= 数据 ================= */
+const GRAN = ['国家/地区','一级地址','二级地址','三级地址'];
+const ALL_COUNTRIES = ['日本','新加坡','马来西亚','德国','法国','菲律宾','泰国','越南','印度尼西亚','韩国','美国','英国','印度'];
+
+const DATA = {
+  sell: {
+    label:'销售', hq:'销售总部',
+    types: [
+      {id:'1001', name:'销售区域', rank:10,  countries:['日本','新加坡','马来西亚','德国','法国','菲律宾','泰国','越南','印度尼西亚','韩国']},
+      {id:'1002', name:'销售大区', rank:20,  countries:['日本','新加坡','马来西亚','德国','法国','泰国','越南','印度尼西亚']},
+      {id:'1003', name:'销售市场', rank:30,  countries:['日本','新加坡','马来西亚','德国','法国']},
+      {id:'1004', name:'销售小区', rank:40,  countries:['日本','新加坡','马来西亚']},
+      {id:'1005', name:'城市',     rank:50,  countries:['德国','法国']},
+      {id:'1006', name:'销售国家', rank:30,  countries:[]},
+      {id:'1099', name:'门店',     rank:90,  countries:['日本','新加坡','马来西亚','德国','法国','菲律宾','泰国','越南','印度尼西亚','韩国']},
+      {id:'1095', name:'门店小组', rank:100, countries:['日本','新加坡','马来西亚']},
+    ],
+    chains: [
+      {id:'CHAIN-S-001', combo:['销售区域','销售大区','销售市场','销售小区','门店','门店小组'], gran:{'销售区域':0,'销售大区':1,'销售市场':2,'销售小区':2},
+       countries:['日本','新加坡','马来西亚'],
+       activeNodes:{'日本':{count:10, types:['销售大区','销售小区'], nodes:['DQA3784','XQS47857','DQA3785','XQS47858']}}},
+      {id:'CHAIN-S-002', combo:['销售区域','销售大区','销售市场','城市','门店'], gran:{'销售区域':0,'销售大区':1,'销售市场':2,'城市':3},
+       countries:['德国','法国'],
+       activeNodes:{'德国':{count:10, types:['销售大区','城市'], nodes:['DQA3784','XQS47857']}}},
+      {id:'CHAIN-S-003', combo:['销售区域','门店'], gran:{'销售区域':0},
+       countries:['菲律宾'], activeNodes:{}},
+    ],
+  },
+  deliver: {
+    label:'交付', hq:'交付总部',
+    types: [
+      {id:'2001', name:'交付区域', rank:10, countries:['日本','新加坡','德国']},
+      {id:'2002', name:'交付国家', rank:20, countries:['日本','新加坡','德国']},
+      {id:'2099', name:'门店',     rank:90, countries:['日本','新加坡','德国']},
+    ],
+    chains: [
+      {id:'CHAIN-D-001', combo:['交付区域','交付国家','门店'], gran:{'交付区域':0,'交付国家':0},
+       countries:['日本','新加坡','德国'], activeNodes:{}},
+    ],
+  },
+  service: {
+    label:'服务', hq:'服务总部',
+    types: [
+      {id:'3001', name:'服务区域', rank:10, countries:['日本','法国']},
+      {id:'3002', name:'服务大区', rank:20, countries:['日本']},
+      {id:'3099', name:'门店',     rank:90, countries:['日本','法国']},
+    ],
+    chains: [
+      {id:'CHAIN-V-001', combo:['服务区域','服务大区','门店'], gran:{'服务区域':0,'服务大区':1},
+       countries:['日本'], activeNodes:{}},
+      {id:'CHAIN-V-002', combo:['服务区域','门店'], gran:{'服务区域':0},
+       countries:['法国'], activeNodes:{}},
+    ],
+  },
+};
+
+let curCh = 'sell';
+let editTypeId = null;
+let editChainId = null;
+let pendingMigrate = null;
+
+/* ================= 工具 ================= */
+function $(id){ return document.getElementById(id); }
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._tm); t._tm = setTimeout(()=>t.classList.remove('show'), 3200);
+}
+function closeModal(id){ $(id).classList.remove('open'); }
+function openModal(id){ $(id).classList.add('open'); }
+function typeOf(name){ return DATA[curCh].types.find(t=>t.name===name); }
+function typeLabel(name){ const t = typeOf(name); return t ? `【${t.id}-${t.name}】` : `【${name}】`; }
+function granName(i){ return GRAN[i]; }
+
+/* ================= Tab 切换 ================= */
+document.querySelectorAll('.channel-tab').forEach(el=>{
+  el.onclick = ()=>{
+    document.querySelectorAll('.channel-tab').forEach(x=>x.classList.remove('active'));
+    el.classList.add('active'); curCh = el.dataset.ch;
+    $('typeSub').textContent = '当前渠道：' + DATA[curCh].label;
+    $('chainSub').textContent = '当前渠道：' + DATA[curCh].label;
+    renderTypes(); renderChains(); fillChainSearchOptions();
+    toast('已切换到【' + DATA[curCh].label + '】渠道（数据完全隔离）');
+  };
+});
+document.querySelectorAll('.page-tab').forEach(el=>{
+  el.onclick = ()=>{
+    document.querySelectorAll('.page-tab').forEach(x=>x.classList.remove('active'));
+    el.classList.add('active');
+    document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));
+    $('sec-' + el.dataset.page).classList.add('active');
+    // 场景说明为通用约定，不区分渠道，隐藏渠道切换
+    $('channelBar').style.display = el.dataset.page==='scene' ? 'none' : '';
+    if(el.dataset.page==='type') renderTypes();
+    if(el.dataset.page==='chain'){ renderChains(); fillChainSearchOptions(); }
+  };
+});
+
+/* ================= 组织类型列表 ================= */
+function usedChainsCount(typeName){
+  return DATA[curCh].chains.filter(c=>c.combo.includes(typeName)).length;
+}
+function renderTypes(){
+  const kwId = $('typeSearchId').value.trim();
+  const kwName = $('typeNameId').value.trim();
+  const rows = DATA[curCh].types
+    .filter(t=>(!kwId || t.id.includes(kwId)) && (!kwName || t.name.includes(kwName)))
+    .map(t=>{
+      const used = usedChainsCount(t.name);
+      const cs = t.countries;
+      const csText = cs.length ? `（${cs.length}）<span class="cell-ellipsis" title="${cs.join('、')}">${cs.join('、')}</span>` : '<span style="color:var(--text-3)">（0）—</span>';
+      return `<tr>
+        <td class="num">${t.id}</td>
+        <td><b>${t.name}</b></td>
+        <td class="num">${t.rank}</td>
+        <td>${used ? `<span class="badge badge-blue">${used} 条</span>` : '<span class="badge badge-gray">未被引用</span>'}</td>
+        <td>${csText}</td>
+        <td><button class="btn-link" onclick="openTypeModal('${t.id}')">编辑</button></td>
+      </tr>`;
+    }).join('');
+  $('typeTbody').innerHTML = rows || '<tr><td colspan="6" style="text-align:center;color:var(--text-3);padding:32px">暂无数据</td></tr>';
+}
+
+function openTypeModal(id){
+  editTypeId = id || null;
+  const t = id ? DATA[curCh].types.find(x=>x.id===id) : null;
+  $('typeModalTitle').textContent = t ? '编辑组织类型' : '新增组织类型';
+  $('typeName').value = t ? t.name : '';
+  $('typeRank').value = t ? t.rank : '';
+  const used = t ? usedChainsCount(t.name) : 0;
+  const rankInput = $('typeRank');
+  rankInput.disabled = !!used;
+  $('typeRankHint').className = used ? 'form-hint err' : 'form-hint';
+  $('typeRankHint').textContent = used
+    ? `该类型已被 ${used} 条关系链引用，排序值不可修改，仅名称可修改`
+    : '最多两位小数；推荐 10/20/30… 预留间隙便于后续插入层级';
+  $('typeNameHint').className = 'form-hint';
+  $('typeNameHint').textContent = '最多20个字符';
+  openModal('typeModal');
+}
+
+function saveType(){
+  const name = $('typeName').value.trim();
+  const rankRaw = $('typeRank').value.trim();
+  if(!name){ $('typeNameHint').className='form-hint err'; $('typeNameHint').textContent='请输入组织类型名称'; return; }
+  if(name.length>20){ $('typeNameHint').className='form-hint err'; $('typeNameHint').textContent='名称最多20个字符'; return; }
+  if(editTypeId && editTypeId==='1099'){ closeModal('typeModal'); toast('门店类型为系统预置类型，不可修改'); return; }
+  if(!rankRaw){ $('typeRankHint').className='form-hint err'; $('typeRankHint').textContent='请输入排序值'; return; }
+  const rank = Number(rankRaw);
+  if(isNaN(rank) || rank<0){ $('typeRankHint').className='form-hint err'; $('typeRankHint').textContent='排序值必须为数字'; return; }
+  if(!/^\d+(\.\d{1,2})?$/.test(rankRaw)){ $('typeRankHint').className='form-hint err'; $('typeRankHint').textContent='最多输入两位小数'; return; }
+  const dup = DATA[curCh].types.find(x=>x.name===name && x.id!==editTypeId);
+  if(dup){ $('typeNameHint').className='form-hint err'; $('typeNameHint').textContent='当前渠道已存在同名组织类型'; return; }
+
+  if(editTypeId){
+    const t = DATA[curCh].types.find(x=>x.id===editTypeId);
+    t.name = name;
+    if(!t.rank || t.rank===Number(rankRaw) || usedChainsCount(t.name)===0) t.rank = rank;
+    // 同步更新关系链 combo 引用（demo 简化：仅当名称未变）
+    toast('已保存（demo：修改即时生效）');
+  }else{
+    const newId = String(Math.max(...DATA[curCh].types.map(x=>Number(x.id)))+1);
+    DATA[curCh].types.push({id:newId, name, rank, countries:[]});
+    toast(`已新增组织类型【${newId}-${name}】`);
+  }
+  closeModal('typeModal'); renderTypes();
+}
+
+/* ================= 关系链列表 ================= */
+function fillChainSearchOptions(){
+  const selT = $('chainSearchType');
+  selT.innerHTML = '<option value="">全部组织类型</option>' +
+    DATA[curCh].types.map(t=>`<option value="${t.name}">【${t.id}】-${t.name}</option>`).join('');
+  const bound = [...new Set(DATA[curCh].chains.flatMap(c=>c.countries))];
+  $('chainSearchCountry').innerHTML = '<option value="">全部国家</option>' +
+    ALL_COUNTRIES.map(c=>`<option value="${c}" ${bound.includes(c)?'':'disabled'}>${c}${bound.includes(c)?'':'（未绑定）'}</option>`).join('');
+}
+function renderChains(){
+  const kwId = $('chainSearchId').value.trim();
+  const tFilter = $('chainSearchType').value;
+  const cFilter = $('chainSearchCountry').value;
+  const rows = DATA[curCh].chains
+    .filter(c=>(!kwId || c.id.includes(kwId)) && (!tFilter || c.combo.includes(tFilter)) && (!cFilter || c.countries.includes(cFilter)))
+    .map(c=>{
+      const struct = `【001-全球总部】 → 【002-${DATA[curCh].hq}】 → ` + c.combo.map(n=>{
+        const t = typeOf(n);
+        return t ? `【${t.id}-${n}】` : `【${n}】`;
+      }).join(' → ');
+      const cs = c.countries;
+      const csText = cs.length ? `（${cs.length}）<span class="cell-ellipsis" title="${cs.join('、')}">${cs.join('、')}</span>` : '<span style="color:var(--text-3)">（0）未分配</span>';
+      return `<tr>
+        <td class="num">${c.id}</td>
+        <td><span class="chain-text">${struct}</span></td>
+        <td>${csText}</td>
+        <td><button class="btn-link" onclick="openChainModal('${c.id}')">编辑</button></td>
+      </tr>`;
+    }).join('');
+  $('chainTbody').innerHTML = rows || '<tr><td colspan="4" style="text-align:center;color:var(--text-3);padding:32px">暂无数据</td></tr>';
+}
+
+/* ================= 关系链弹窗 ================= */
+function openChainModal(id){
+  editChainId = id || null;
+  const c = id ? DATA[curCh].chains.find(x=>x.id===id) : null;
+  $('chainModalTitle').textContent = c ? `编辑关系链（${c.id}）` : '新增关系链';
+  $('comboLockedTip').style.display = (c && c.countries.length) ? 'block' : 'none';
+  const baseCombo = c ? [...c.combo] : [];
+  if(!baseCombo.includes('门店')) baseCombo.push('门店');
+  draftState = {combo: baseCombo, grans: {...(c ? c.gran : {})}, countries: c ? [...c.countries] : []};
+  renderTypePickList();
+  $('countrySearch').value = '';
+  renderCountryGrid();
+  renderChainPreview();
+  openModal('chainModal');
+}
+
+let draftState = {combo:[], grans:{}};
+
+function renderTypePickList(){
+  const chain = editChainId ? DATA[curCh].chains.find(x=>x.id===editChainId) : null;
+  const locked = !!(chain && chain.countries.length>0);
+  const selectedRanks = {};
+  draftState.combo.forEach(n=>{ const t=typeOf(n); if(t) selectedRanks[t.rank]=n; });
+  const list = DATA[curCh].types.slice().sort((a,b)=>a.rank-b.rank);
+  $('typePickList').innerHTML = list.map(t=>{
+    const isStoreNode = t.rank>=90; // 门店及其以下层级：无需选择划分粒度
+    const isStore = t.name==='门店';
+    const checked = draftState.combo.includes(t.name);
+    const sameRankBlocked = !checked && selectedRanks[t.rank] && selectedRanks[t.rank]!==t.name;
+    const disabled = isStore || (locked && !checked) || sameRankBlocked;
+    const g = draftState.grans[t.name] ?? 0;
+    const granCell = isStoreNode
+      ? '<span style="width:130px;text-align:center;color:var(--text-3);font-size:12px">— 无需选择</span>'
+      : `<select class="select gran-select" onchange="setGran('${t.name}', this.value)" ${locked?'disabled':''}>
+        ${GRAN.map((g0,i)=>`<option value="${i}" ${i===g?'selected':''} ${(locked && i<g)?'disabled':''}>${g0}${(locked && i<g)?'（不可变粗）':''}</option>`).join('')}
+      </select>`;
+    return `<div class="pick-row ${disabled?'disabled':''}">
+      <input type="checkbox" ${checked?'checked':''} ${disabled?'disabled':''} onchange="toggleType('${t.name}', this.checked)" ${isStore?'title="门店为必选层级"':''}>
+      <div class="pick-name"><b>【${t.id}】-${t.name}</b><span class="muted">rank ${t.rank}${isStore?' · 必选':''}${isStoreNode&&!isStore?' · 无需粒度':''}</span>${sameRankBlocked?`<span class="muted" style="color:var(--red)">与【${typeOf(selectedRanks[t.rank]).id}】-${selectedRanks[t.rank]} 同排序值，置灰不可选</span>`:''}</div>
+      ${granCell}
+    </div>`;
+  }).join('');
+}
+
+function toggleType(name, checked){
+  if(name==='门店'){ renderTypePickList(); return; }
+  if(checked){
+    const t = typeOf(name);
+    const sameRank = draftState.combo.filter(n=>n!==name && typeOf(n) && typeOf(n).rank===t.rank);
+    if(sameRank.length){
+      toast(`禁止同排序值类型同时选入一条链路：${typeLabel(name)} 与 ${typeLabel(sameRank[0])} 排序值均为 ${t.rank}`);
+      renderTypePickList(); return;
+    }
+    if(!draftState.combo.includes(name)) draftState.combo.push(name);
+    if(draftState.grans[name]===undefined && t.rank<90) draftState.grans[name]=0;
+  }else{
+    draftState.combo = draftState.combo.filter(n=>n!==name);
+    delete draftState.grans[name];
+  }
+  renderTypePickList(); renderChainPreview();
+}
+
+function setGran(name, v){
+  const chain = editChainId ? DATA[curCh].chains.find(x=>x.id===editChainId) : null;
+  if(chain && chain.countries.length){
+    // 已投入使用：仅允许由大变小（粒度索引变大 = 更细）
+    const old = chain.gran[name] ?? 0;
+    if(Number(v) < old){
+      toast(`划分粒度只能由大变小：${typeLabel(name)} 当前粒度为【${granName(old)}】，不可改回更粗粒度`);
+      renderTypePickList(); return;
+    }
+  }
+  draftState.grans[name] = Number(v);
+  renderChainPreview();
+  // 粒度校验：低层级 ≤ 高层级（两端都有粒度定义才校验）
+  const combo = getDraftCombo();
+  const grans = getDraftGrans();
+  for(let i=0;i<combo.length-1;i++){
+    const hi = combo[i], lo = combo[i+1];
+    if(grans[hi]===undefined || grans[lo]===undefined) continue;
+    if(grans[hi] > grans[lo]){
+      toast(`${typeLabel(lo)}划分粒度 必须 小于 ${typeLabel(hi)}的划分粒度【${granName(grans[hi])}】`);
+      break;
+    }
+  }
+}
+
+function getDraftCombo(){
+  return draftState.combo.slice().sort((a,b)=>(typeOf(a)?.rank??0)-(typeOf(b)?.rank??0));
+}
+function getDraftGrans(){ return {...draftState.grans}; }
+
+function renderChainPreview(){
+  const combo = getDraftCombo();
+  const grans = getDraftGrans();
+  let html = `<span class="chain-node fixed">全球总部</span><span class="chain-arrow">→</span><span class="chain-node fixed">${DATA[curCh].hq}</span>`;
+  if(combo.length===0){
+    html += `<span class="chain-arrow">→</span><span class="chain-node">门店</span>`;
+  }else{
+    combo.forEach(n=>{
+      const g = grans[n];
+      html += `<span class="chain-arrow">→</span><span class="chain-node">${n}${g!==undefined?`（${granName(g)}）`:''}</span>`;
+    });
+  }
+  $('chainPreview').innerHTML = html;
+}
+
+function renderCountryGrid(){
+  const chain = editChainId ? DATA[curCh].chains.find(x=>x.id===editChainId) : null;
+  const boundMap = {};
+  DATA[curCh].chains.forEach(c=>{
+    if(!chain || c.id!==chain.id) c.countries.forEach(cc=>boundMap[cc]=c.id);
+  });
+  const kw = ($('countrySearch').value || '').trim();
+  const picked = draftState.countries;
+  const list = ALL_COUNTRIES.filter(c=>!kw || c.includes(kw));
+  // 已选择的自动置顶
+  const sorted = [...list.filter(c=>picked.includes(c)), ...list.filter(c=>!picked.includes(c))];
+  $('countryGrid').innerHTML = sorted.map(c=>`
+    <label class="country-item">
+      <input type="checkbox" ${picked.includes(c)?'checked':''} onchange="pickCountry('${c}', this.checked)">
+      <span>${c}</span>
+      ${boundMap[c] ? `<span class="bind-tag">已绑 ${boundMap[c]}</span>` : ''}
+    </label>`).join('') || '<div style="color:var(--text-3);padding:6px;grid-column:1/-1">无匹配国家/地区</div>';
+  // 已选择模块
+  $('pickedChips').innerHTML = picked.map(c=>`
+    <span class="chip">${c}<button class="x" onclick="removeCountryFromChain('${c}')">✕</button></span>`).join('')
+    || '<span style="color:var(--text-3);font-size:12px">暂未选择</span>';
+  $('pickedCountryCount').textContent = picked.length;
+}
+
+function pickCountry(country, checked){
+  if(checked){
+    const owner = DATA[curCh].chains.find(c=>c.id!==editChainId && c.countries.includes(country));
+    if(owner){
+      const draft = getDraftCombo();
+      const missing = owner.combo.filter(n=>!draft.includes(n) && n!=='门店');
+      const added = draft.filter(n=>!owner.combo.includes(n) && n!=='门店');
+      const nodeInfo = owner.activeNodes && owner.activeNodes[country];
+      let li = `<li>确认加入本链路后，系统将自动从 关系链【${owner.id}】移除该国家，并迁移至当前链路</li>`;
+      if(missing.length && nodeInfo && nodeInfo.count>0){
+        const nodes = nodeInfo.nodes.slice(0,2).join('、') + (nodeInfo.nodes.length>2?'...':'');
+        li += `<li>新链路中缺少【${missing.map(n=>{const t=typeOf(n);return `${t.id}-${t.name}`;}).join('、')}】，确认后该组织类型下的组织节点会自动停用，如【${nodes}】</li>`;
+      }
+      if(added.length){
+        li += `<li>新链路中新增【${added.map(n=>{const t=typeOf(n);return `${t.id}-${t.name}`;}).join('、')}】，确认后该国家需由业务手动新增该组织类型下的组织节点</li>`;
+      }
+      pendingMigrate = {country, owner:owner.id};
+      $('migrateBody').innerHTML = `
+        <div class="warn-block">
+          <div class="warn-title">⚠️ 国家【${country}】当前已绑定至 组织关系链【${owner.id}】，请谨慎操作</div>
+          <ol>${li}</ol>
+        </div>
+        <div class="form-hint">说明：新旧链路按同类型ID自动匹配映射层级，存量组织节点ID不变；匹配失败的存量节点将置为无效。国家绑定链路成功后，以当前链路为架构模板、划分维度与粒度规则，支持业务按需新建各层级组织节点，人员手动挂载。</div>`;
+      openModal('migrateModal');
+    }else{
+      if(!draftState.countries.includes(country)) draftState.countries.push(country);
+      toast(`国家【${country}】已加入当前链路（demo）`);
+    }
+  }else{
+    if(editChainId){
+      removeCountryFromChain(country);
+      return;
+    }
+    draftState.countries = draftState.countries.filter(x=>x!==country);
+    toast(`已取消选择【${country}】`);
+  }
+  renderCountryGrid();
+}
+
+function confirmMigrate(){
+  if(pendingMigrate){
+    if(!draftState.countries.includes(pendingMigrate.country)) draftState.countries.push(pendingMigrate.country);
+    toast(`已确认：国家【${pendingMigrate.country}】从【${pendingMigrate.owner}】迁移至当前链路（demo）`);
+  }
+  closeModal('migrateModal'); pendingMigrate = null;
+  renderCountryGrid();
+}
+function cancelMigrate(){
+  if(pendingMigrate){
+    draftState.countries = draftState.countries.filter(x=>x!==pendingMigrate.country);
+    toast('已取消，不做任何变更');
+  }
+  closeModal('migrateModal'); pendingMigrate = null;
+  renderCountryGrid();
+}
+
+function saveChain(){
+  const combo = getDraftCombo();
+  const grans = getDraftGrans();
+  if(combo.length===0){ toast('请至少选择一个组织类型（门店为必选层级）'); return; }
+  // rank 升序 + 同 rank 校验
+  for(let i=0;i<combo.length-1;i++){
+    const a = typeOf(combo[i]), b = typeOf(combo[i+1]);
+    if(a.rank >= b.rank){ toast(`链路内层级必须排序值升序：${typeLabel(combo[i])}（${a.rank}）→ ${typeLabel(combo[i+1])}（${b.rank}）不合规`); return; }
+  }
+  // 粒度校验（仅两端都有粒度定义的相邻层级对）
+  for(let i=0;i<combo.length-1;i++){
+    const hi = combo[i], lo = combo[i+1];
+    if(grans[hi]===undefined || grans[lo]===undefined) continue;
+    if(grans[hi] > grans[lo]){
+      toast(`${typeLabel(combo[i+1])}划分粒度 必须 小于 ${typeLabel(combo[i])}的划分粒度【${granName(grans[combo[i]])}】`);
+      return;
+    }
+  }
+  const picked = [...draftState.countries];
+  if(editChainId){
+    const c = DATA[curCh].chains.find(x=>x.id===editChainId);
+    if(!c.countries.length){ c.combo = combo; c.gran = grans; }
+    c.countries = picked;
+    toast(`已保存【${c.id}】（demo）`);
+  }else{
+    const prefix = {sell:'S', deliver:'D', service:'V'}[curCh];
+    const newId = `CHAIN-${prefix}-00${DATA[curCh].chains.length+1}`;
+    DATA[curCh].chains.push({id:newId, combo, gran:grans, countries:picked, activeNodes:{}});
+    toast(`已新增关系链【${newId}】（demo）`);
+  }
+  closeModal('chainModal'); renderChains(); renderTypes(); fillChainSearchOptions();
+}
+
+/* ================= 编辑链路：移除国家 ================= */
+function removeCountryFromChain(country){
+  const c = editChainId ? DATA[curCh].chains.find(x=>x.id===editChainId) : null;
+  const nodeInfo = c && c.activeNodes && c.activeNodes[country];
+  if(nodeInfo && nodeInfo.count>0){
+    const nodes = nodeInfo.nodes.slice(0,2).join('、') + (nodeInfo.nodes.length>2?'...':'');
+    $('nodelBody').innerHTML = `
+      <div class="danger-block">
+        <b>【${country}】国家不允许删除</b><br><br>
+        该国家【${nodeInfo.types.map(n=>{const t=typeOf(n);return t?`${t.id}-${t.name}`:n;}).join('、')}】下已有【${nodeInfo.count}】个启用的组织节点，如【${nodes}】
+      </div>
+      <div class="form-hint" style="margin-top:10px">门店类型、全球总部、${DATA[curCh].hq}等通用节点下不校验。若确需移除，请先停用该国家下的组织节点。</div>`;
+    renderCountryGrid();
+    openModal('nodelModal');
+    return;
+  }
+  if(c) c.countries = c.countries.filter(x=>x!==country);
+  draftState.countries = draftState.countries.filter(x=>x!==country);
+  toast(`已将【${country}】从当前链路移除（demo）`);
+  renderTypePickList();
+  renderCountryGrid();
+  renderChains();
+}
+
+/* ================= 初始化 ================= */
+renderTypes(); renderChains(); fillChainSearchOptions();
+</script>
+</body>
+</html>
