@@ -81,7 +81,7 @@
   /* ===== 搜索区 ===== */
   .sortable{cursor:pointer;user-select:none;white-space:nowrap;}
   .sortable:hover{color:var(--hi-blue);}
-  #sortArrow{font-size:11px;margin-left:2px;}
+  #sortArrow,#sortArrowTime{font-size:11px;margin-left:2px;}
   .search-bar{display:flex; gap:16px; align-items:flex-end; flex-wrap:wrap; margin-bottom:16px;}
   .field{display:flex; flex-direction:column; gap:6px;}
   .field-label{font-size:13px; color:var(--text-2);}
@@ -333,11 +333,11 @@
               <th style="width:110px">组织类型key</th>
               <th style="width:130px">组织类型名称</th>
               <th style="width:90px">编码前缀</th>
-              <th style="width:90px" class="sortable" onclick="toggleRankSort()">排序值 rank <span id="sortArrow">↑</span></th>
+              <th style="width:90px" class="sortable" onclick="toggleSort('rank')">排序值 rank <span id="sortArrow">↑</span></th>
               <th style="width:140px">使用该类型的关系链数量</th>
               <th>涉及国家</th>
               <th style="width:120px">最后更新人</th>
-              <th style="width:150px">最后更新时间</th>
+              <th style="width:150px" class="sortable" onclick="toggleSort('time')">最后更新时间 <span id="sortArrowTime"></span></th>
               <th style="width:60px">操作</th>
             </tr>
           </thead>
@@ -616,7 +616,8 @@ const DATA = {
 };
 
 let curCh = 'sell';
-let sortRankDir = 'asc'; // 默认正序
+let sortField = 'rank';   // 当前排序列：rank | time
+let sortDir = 'asc';      // 当前排序方向：asc | desc（默认排序值正序）
 let editTypeId = null;
 let editChainId = null;
 let pendingMigrate = null;
@@ -658,9 +659,16 @@ document.querySelectorAll('.page-tab').forEach(el=>{
 });
 
 /* ================= 组织类型列表 ================= */
-function toggleRankSort(){
-  sortRankDir = sortRankDir === 'asc' ? 'desc' : 'asc';
-  $('sortArrow').textContent = sortRankDir === 'asc' ? '↑' : '↓';
+function toggleSort(field){
+  if(sortField === field){
+    sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+  }else{
+    sortField = field;
+    sortDir = field === 'time' ? 'desc' : 'asc'; // 时间列默认最新在前，排序值默认正序
+  }
+  // 更新两个表头箭头
+  $('sortArrow').textContent = sortField==='rank' ? (sortDir==='asc'?'↑':'↓') : '';
+  $('sortArrowTime').textContent = sortField==='time' ? (sortDir==='asc'?'↑':'↓') : '';
   renderTypes();
 }
 function usedChainsCount(typeName){
@@ -674,10 +682,16 @@ function renderTypes(){
   const rows = DATA[curCh].types
     .filter(t=>(!kwId || t.id.includes(kwId)) && (!kwName || t.name.includes(kwName)) && (!kwPrefix || (t.codePrefix||'').includes(kwPrefix)) && (!kwUpdater || (t.updatedBy||'').includes(kwUpdater)))
     .sort((a,b)=>{
-      // 主排序：排序值；同值时按最后更新时间倒序（最新在前）
-      const d = sortRankDir === 'asc' ? a.rank - b.rank : b.rank - a.rank;
-      if(d !== 0) return d;
-      return (b.updatedAt||'').localeCompare(a.updatedAt||'');
+      let d = 0;
+      if(sortField === 'rank'){
+        d = sortDir === 'asc' ? a.rank - b.rank : b.rank - a.rank;
+        if(d !== 0) return d;
+        return (b.updatedAt||'').localeCompare(a.updatedAt||''); // 同排序值→更新时间倒序
+      }else{
+        d = sortDir === 'asc' ? (a.updatedAt||'').localeCompare(b.updatedAt||'') : (b.updatedAt||'').localeCompare(a.updatedAt||'');
+        if(d !== 0) return d;
+        return a.rank - b.rank; // 同时间→排序值正序
+      }
     })
     .map(t=>{
       const used = usedChainsCount(t.name);
