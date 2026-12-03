@@ -648,7 +648,7 @@ function renderTypes(){
       return `<tr>
         <td class="num">${t.id}</td>
         <td><b>${t.name}</b></td>
-        <td class="num">${t.rank}</td>
+        <td class="num">${t.rank.toFixed(2)}</td>
         <td>${used ? `<span class="badge badge-blue">${used} 条</span>` : '<span class="badge badge-gray">未被引用</span>'}</td>
         <td>${csText}</td>
         <td><button class="btn-link" onclick="openTypeModal('${t.id}')">编辑</button></td>
@@ -662,7 +662,7 @@ function openTypeModal(id){
   const t = id ? DATA[curCh].types.find(x=>x.id===id) : null;
   $('typeModalTitle').textContent = t ? '编辑组织类型' : '新增组织类型';
   $('typeName').value = t ? t.name : '';
-  $('typeRank').value = t ? t.rank : '';
+  $('typeRank').value = t ? t.rank.toFixed(2) : '';
   const used = t ? usedChainsCount(t.name) : 0;
   const rankInput = $('typeRank');
   rankInput.disabled = !!used;
@@ -772,7 +772,7 @@ function renderTypePickList(){
       </select>`;
     return `<div class="pick-row ${disabled?'disabled':''}">
       <input type="checkbox" ${checked?'checked':''} ${disabled?'disabled':''} onchange="toggleType('${t.name}', this.checked)" ${isStore?'title="门店为必选层级"':''}>
-      <div class="pick-name"><b>【${t.id}】-${t.name}</b><span class="muted">rank ${t.rank}${isStore?' · 必选':''}${isStoreNode&&!isStore?' · 无需粒度':''}</span>${sameRankBlocked?`<span class="muted" style="color:var(--red)">与【${typeOf(selectedRanks[t.rank]).id}】-${selectedRanks[t.rank]} 同排序值，置灰不可选</span>`:''}</div>
+      <div class="pick-name"><b>【${t.id}】-${t.name}</b><span class="muted">rank ${t.rank.toFixed(2)}${isStore?' · 必选':''}${isStoreNode&&!isStore?' · 无需粒度':''}</span>${sameRankBlocked?`<span class="muted" style="color:var(--red)">与【${typeOf(selectedRanks[t.rank]).id}】-${selectedRanks[t.rank]} 同排序值，置灰不可选</span>`:''}</div>
       ${granCell}
     </div>`;
   }).join('');
@@ -784,7 +784,7 @@ function toggleType(name, checked){
     const t = typeOf(name);
     const sameRank = draftState.combo.filter(n=>n!==name && typeOf(n) && typeOf(n).rank===t.rank);
     if(sameRank.length){
-      toast(`禁止同排序值类型同时选入一条链路：${typeLabel(name)} 与 ${typeLabel(sameRank[0])} 排序值均为 ${t.rank}`);
+      toast(`禁止同排序值类型同时选入一条链路：${typeLabel(name)} 与 ${typeLabel(sameRank[0])} 排序值均为 ${t.rank.toFixed(2)}`);
       renderTypePickList(); return;
     }
     if(!draftState.combo.includes(name)) draftState.combo.push(name);
@@ -921,14 +921,34 @@ function cancelMigrate(){
   renderCountryGrid();
 }
 
+function isDuplicateChain(combo, grans, excludeId){
+  return DATA[curCh].chains.find(c=>{
+    if(c.id===excludeId) return false;
+    // 组织类型完全一致（按排序后的 combo 逐项比较）
+    const a = [...combo].sort(), b = [...c.combo].sort();
+    if(a.length!==b.length || a.some((x,i)=>x!==b[i])) return false;
+    // 划分粒度完全一致
+    for(const name of combo){
+      if((grans[name]??null) !== (c.gran[name]??null)) return false;
+    }
+    return true;
+  });
+}
+
 function saveChain(){
   const combo = getDraftCombo();
   const grans = getDraftGrans();
   if(combo.length===0){ toast('请至少选择一个组织类型（门店为必选层级）'); return; }
+  // 去重校验：组织类型 + 划分粒度 完全一致 → 禁止保存
+  const dup = isDuplicateChain(combo, grans, editChainId);
+  if(dup){
+    toast(`此关系链组织类型与划分粒度与 【${dup.id}】完全一致，不可重复！`);
+    return;
+  }
   // rank 升序 + 同 rank 校验
   for(let i=0;i<combo.length-1;i++){
     const a = typeOf(combo[i]), b = typeOf(combo[i+1]);
-    if(a.rank >= b.rank){ toast(`链路内层级必须排序值升序：${typeLabel(combo[i])}（${a.rank}）→ ${typeLabel(combo[i+1])}（${b.rank}）不合规`); return; }
+    if(a.rank >= b.rank){ toast(`链路内层级必须排序值升序：${typeLabel(combo[i])}（${a.rank.toFixed(2)}）→ ${typeLabel(combo[i+1])}（${b.rank.toFixed(2)}）不合规`); return; }
   }
   // 粒度校验（仅两端都有粒度定义的相邻层级对）
   for(let i=0;i<combo.length-1;i++){
