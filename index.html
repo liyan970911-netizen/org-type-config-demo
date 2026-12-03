@@ -319,17 +319,23 @@
         <div class="search-bar">
           <div class="field"><span class="field-label">组织类型ID</span><input class="input" id="typeSearchId" placeholder="请输入类型ID" oninput="renderTypes()"></div>
           <div class="field"><span class="field-label">组织类型名称</span><input class="input" id="typeNameId" placeholder="请输入名称" oninput="renderTypes()"></div>
-          <button class="btn" onclick="document.getElementById('typeSearchId').value='';document.getElementById('typeNameId').value='';renderTypes()">重置</button>
+          <div class="field"><span class="field-label">编码前缀</span><input class="input" id="typeSearchPrefix" placeholder="请输入前缀" oninput="renderTypes()"></div>
+          <div class="field"><span class="field-label">最后更新人</span><input class="input" id="typeSearchUpdater" placeholder="请输入更新人" oninput="renderTypes()"></div>
+          <button class="btn" onclick="document.getElementById('typeSearchId').value='';document.getElementById('typeNameId').value='';document.getElementById('typeSearchPrefix').value='';document.getElementById('typeSearchUpdater').value='';renderTypes()">重置</button>
         </div>
         <table class="hi-table">
           <thead>
             <tr>
-              <th style="width:120px">组织类型ID</th>
-              <th style="width:180px">组织类型名称</th>
-              <th style="width:110px">排序值 rank</th>
-              <th style="width:170px">使用该类型的关系链数量</th>
+              <th style="width:100px">组织类型ID</th>
+              <th style="width:110px">组织类型key</th>
+              <th style="width:130px">组织类型名称</th>
+              <th style="width:90px">编码前缀</th>
+              <th style="width:90px">排序值 rank</th>
+              <th style="width:140px">使用该类型的关系链数量</th>
               <th>涉及国家</th>
-              <th style="width:100px">操作</th>
+              <th style="width:120px">最后更新人</th>
+              <th style="width:150px">最后更新时间</th>
+              <th style="width:60px">操作</th>
             </tr>
           </thead>
           <tbody id="typeTbody"></tbody>
@@ -368,7 +374,9 @@
             <tr>
               <th style="width:150px">关系链ID</th>
               <th>组织类型（链路）</th>
-              <th style="width:320px">适用国家</th>
+              <th style="width:280px">适用国家</th>
+              <th style="width:120px">最后更新人</th>
+              <th style="width:150px">最后更新时间</th>
               <th style="width:110px">操作</th>
             </tr>
           </thead>
@@ -422,6 +430,11 @@
     </div>
     <div class="modal-body">
       <div class="form-row">
+        <div class="form-label"><span class="req">*</span>组织类型key</div>
+        <input class="input full" id="typeKey" maxlength="20" placeholder="最多20个字符，如：sales_area">
+        <div class="form-hint" id="typeKeyHint">最多20个字符</div>
+      </div>
+      <div class="form-row">
         <div class="form-label">
           <span class="req">*</span>组织类型名称
           <span class="tip-icon">?
@@ -433,6 +446,14 @@
         </div>
         <input class="input full" id="typeName" maxlength="20" placeholder="最多20个字符，如：销售小区">
         <div class="form-hint" id="typeNameHint">最多20个字符</div>
+      </div>
+      <div class="form-row">
+        <div class="form-label"><span class="req">*</span>组织类型编码前缀</div>
+        <div style="display:flex;align-items:center;gap:0">
+          <input class="input" id="typePrefix" maxlength="5" placeholder="支持输入5个字符" style="flex:1;border-radius:var(--radius) 0 0 var(--radius)">
+          <span style="padding:0 12px;height:32px;line-height:32px;background:var(--bg-hover);border:1px solid var(--border);border-left:0;border-radius:0 var(--radius) var(--radius) 0;font-weight:600;color:var(--text-1)" id="typePrefixSuffix">S</span>
+        </div>
+        <div class="form-hint" id="typePrefixHint">支持输入5个字符，最后一位固定（总共6位）：销售S、交付D、服务A</div>
       </div>
       <div class="form-row">
         <div class="form-label"><span class="req">*</span>排序值 rank</div>
@@ -541,52 +562,52 @@ const ALL_COUNTRIES = ['日本','新加坡','马来西亚','德国','法国','�
 
 const DATA = {
   sell: {
-    label:'销售', hq:'销售总部',
+    label:'销售', hq:'销售总部', suffix:'S',
     types: [
-      {id:'1001', name:'销售区域', rank:10,  countries:['日本','新加坡','马来西亚','德国','法国','菲律宾','泰国','越南','印度尼西亚','韩国']},
-      {id:'1002', name:'销售大区', rank:20,  countries:['日本','新加坡','马来西亚','德国','法国','泰国','越南','印度尼西亚']},
-      {id:'1003', name:'销售市场', rank:30,  countries:['日本','新加坡','马来西亚','德国','法国']},
-      {id:'1004', name:'销售小区', rank:40,  countries:['日本','新加坡','马来西亚']},
-      {id:'1005', name:'城市',     rank:50,  countries:['德国','法国']},
-      {id:'1006', name:'销售国家', rank:30,  countries:[]},
-      {id:'1099', name:'门店',     rank:90,  countries:['日本','新加坡','马来西亚','德国','法国','菲律宾','泰国','越南','印度尼西亚','韩国']},
-      {id:'1095', name:'门店小组', rank:100, countries:['日本','新加坡','马来西亚']},
+      {id:'1001', key:'sales_area', name:'销售区域', codePrefix:'XSQY', rank:10, countries:['日本','新加坡','马来西亚','德国','法国','菲律宾','泰国','越南','印度尼西亚','韩国'], updatedBy:'李艳（liyan66）', updatedAt:'2026-11-28 14:30:00'},
+      {id:'1002', key:'sales_region', name:'销售大区', codePrefix:'XSDQ', rank:20, countries:['日本','新加坡','马来西亚','德国','法国','泰国','越南','印度尼西亚'], updatedBy:'李艳（liyan66）', updatedAt:'2026-11-28 14:30:00'},
+      {id:'1003', key:'sales_market', name:'销售市场', codePrefix:'XSSC', rank:30, countries:['日本','新加坡','马来西亚','德国','法国'], updatedBy:'张伟（zhangwei5）', updatedAt:'2026-11-25 09:15:00'},
+      {id:'1004', key:'sales_district', name:'销售小区', codePrefix:'XSXQ', rank:40, countries:['日本','新加坡','马来西亚'], updatedBy:'张伟（zhangwei5）', updatedAt:'2026-11-25 09:15:00'},
+      {id:'1005', key:'city', name:'城市', codePrefix:'CS', rank:50, countries:['德国','法国'], updatedBy:'王芳（wangfang3）', updatedAt:'2026-11-20 16:45:00'},
+      {id:'1006', key:'sales_country', name:'销售国家', codePrefix:'XSGJ', rank:30, countries:[], updatedBy:'王芳（wangfang3）', updatedAt:'2026-11-20 16:45:00'},
+      {id:'1099', key:'store', name:'门店', codePrefix:'MD', rank:90, countries:['日本','新加坡','马来西亚','德国','法国','菲律宾','泰国','越南','印度尼西亚','韩国'], updatedBy:'系统预置', updatedAt:'2026-01-01 00:00:00'},
+      {id:'1095', key:'store_group', name:'门店小组', codePrefix:'MDXZ', rank:100, countries:['日本','新加坡','马来西亚'], updatedBy:'李艳（liyan66）', updatedAt:'2026-11-28 14:30:00'},
     ],
     chains: [
       {id:'CHAIN-S-001', combo:['销售区域','销售大区','销售市场','销售小区','门店','门店小组'], gran:{'销售区域':0,'销售大区':1,'销售市场':2,'销售小区':2},
-       countries:['日本','新加坡','马来西亚'],
+       countries:['日本','新加坡','马来西亚'], updatedBy:'李艳（liyan66）', updatedAt:'2026-11-28 14:35:00',
        activeNodes:{'日本':{count:10, types:['销售大区','销售小区'], nodes:['DQA3784','XQS47857','DQA3785','XQS47858']}}},
       {id:'CHAIN-S-002', combo:['销售区域','销售大区','销售市场','城市','门店'], gran:{'销售区域':0,'销售大区':1,'销售市场':2,'城市':3},
-       countries:['德国','法国'],
+       countries:['德国','法国'], updatedBy:'张伟（zhangwei5）', updatedAt:'2026-11-25 10:00:00',
        activeNodes:{'德国':{count:10, types:['销售大区','城市'], nodes:['DQA3784','XQS47857']}}},
       {id:'CHAIN-S-003', combo:['销售区域','门店'], gran:{'销售区域':0},
-       countries:['菲律宾'], activeNodes:{}},
+       countries:['菲律宾'], updatedBy:'王芳（wangfang3）', updatedAt:'2026-11-20 17:00:00', activeNodes:{}},
     ],
   },
   deliver: {
-    label:'交付', hq:'交付总部',
+    label:'交付', hq:'交付总部', suffix:'D',
     types: [
-      {id:'2001', name:'交付区域', rank:10, countries:['日本','新加坡','德国']},
-      {id:'2002', name:'交付国家', rank:20, countries:['日本','新加坡','德国']},
-      {id:'2099', name:'门店',     rank:90, countries:['日本','新加坡','德国']},
+      {id:'2001', key:'deliver_area', name:'交付区域', codePrefix:'JFQY', rank:10, countries:['日本','新加坡','德国'], updatedBy:'李艳（liyan66）', updatedAt:'2026-11-28 14:30:00'},
+      {id:'2002', key:'deliver_country', name:'交付国家', codePrefix:'JFGJ', rank:20, countries:['日本','新加坡','德国'], updatedBy:'李艳（liyan66）', updatedAt:'2026-11-28 14:30:00'},
+      {id:'2099', key:'store', name:'门店', codePrefix:'MD', rank:90, countries:['日本','新加坡','德国'], updatedBy:'系统预置', updatedAt:'2026-01-01 00:00:00'},
     ],
     chains: [
       {id:'CHAIN-D-001', combo:['交付区域','交付国家','门店'], gran:{'交付区域':0,'交付国家':0},
-       countries:['日本','新加坡','德国'], activeNodes:{}},
+       countries:['日本','新加坡','德国'], updatedBy:'李艳（liyan66）', updatedAt:'2026-11-28 14:35:00', activeNodes:{}},
     ],
   },
   service: {
-    label:'服务', hq:'服务总部',
+    label:'服务', hq:'服务总部', suffix:'A',
     types: [
-      {id:'3001', name:'服务区域', rank:10, countries:['日本','法国']},
-      {id:'3002', name:'服务大区', rank:20, countries:['日本']},
-      {id:'3099', name:'门店',     rank:90, countries:['日本','法国']},
+      {id:'3001', key:'service_area', name:'服务区域', codePrefix:'FWQY', rank:10, countries:['日本','法国'], updatedBy:'王芳（wangfang3）', updatedAt:'2026-11-20 16:45:00'},
+      {id:'3002', key:'service_region', name:'服务大区', codePrefix:'FWDQ', rank:20, countries:['日本'], updatedBy:'王芳（wangfang3）', updatedAt:'2026-11-20 16:45:00'},
+      {id:'3099', key:'store', name:'门店', codePrefix:'MD', rank:90, countries:['日本','法国'], updatedBy:'系统预置', updatedAt:'2026-01-01 00:00:00'},
     ],
     chains: [
       {id:'CHAIN-V-001', combo:['服务区域','服务大区','门店'], gran:{'服务区域':0,'服务大区':1},
-       countries:['日本'], activeNodes:{}},
+       countries:['日本'], updatedBy:'王芳（wangfang3）', updatedAt:'2026-11-20 17:00:00', activeNodes:{}},
       {id:'CHAIN-V-002', combo:['服务区域','门店'], gran:{'服务区域':0},
-       countries:['法国'], activeNodes:{}},
+       countries:['法国'], updatedBy:'王芳（wangfang3）', updatedAt:'2026-11-20 17:00:00', activeNodes:{}},
     ],
   },
 };
@@ -639,33 +660,48 @@ function usedChainsCount(typeName){
 function renderTypes(){
   const kwId = $('typeSearchId').value.trim();
   const kwName = $('typeNameId').value.trim();
+  const kwPrefix = $('typeSearchPrefix') ? $('typeSearchPrefix').value.trim() : '';
+  const kwUpdater = $('typeSearchUpdater') ? $('typeSearchUpdater').value.trim() : '';
   const rows = DATA[curCh].types
-    .filter(t=>(!kwId || t.id.includes(kwId)) && (!kwName || t.name.includes(kwName)))
+    .filter(t=>(!kwId || t.id.includes(kwId)) && (!kwName || t.name.includes(kwName)) && (!kwPrefix || (t.codePrefix||'').includes(kwPrefix)) && (!kwUpdater || (t.updatedBy||'').includes(kwUpdater)))
     .map(t=>{
       const used = usedChainsCount(t.name);
       const cs = t.countries;
       const csText = cs.length ? `（${cs.length}）<span class="cell-ellipsis" title="${cs.join('、')}">${cs.join('、')}</span>` : '<span style="color:var(--text-3)">（0）—</span>';
+      const suffix = curCh==='sell'?'S':curCh==='deliver'?'D':'A';
+      const prefixText = t.codePrefix ? `${t.codePrefix}${suffix}` : `—`;
       return `<tr>
         <td class="num">${t.id}</td>
+        <td>${t.key||'—'}</td>
         <td><b>${t.name}</b></td>
+        <td class="num">${prefixText}</td>
         <td class="num">${t.rank.toFixed(2)}</td>
         <td>${used ? `<span class="badge badge-blue">${used} 条</span>` : '<span class="badge badge-gray">未被引用</span>'}</td>
         <td>${csText}</td>
+        <td>${t.updatedBy||'—'}</td>
+        <td class="muted" style="font-size:12px">${t.updatedAt||'—'}</td>
         <td><button class="btn-link" onclick="openTypeModal('${t.id}')">编辑</button></td>
       </tr>`;
     }).join('');
-  $('typeTbody').innerHTML = rows || '<tr><td colspan="6" style="text-align:center;color:var(--text-3);padding:32px">暂无数据</td></tr>';
+  $('typeTbody').innerHTML = rows || '<tr><td colspan="10" style="text-align:center;color:var(--text-3);padding:32px">暂无数据</td></tr>';
 }
 
 function openTypeModal(id){
   editTypeId = id || null;
   const t = id ? DATA[curCh].types.find(x=>x.id===id) : null;
   $('typeModalTitle').textContent = t ? '编辑组织类型' : '新增组织类型';
+  $('typeKey').value = t ? (t.key||'') : '';
   $('typeName').value = t ? t.name : '';
+  $('typePrefix').value = t ? (t.codePrefix||'') : '';
+  $('typePrefixSuffix').textContent = curCh==='sell'?'S':curCh==='deliver'?'D':'A';
   $('typeRank').value = t ? t.rank.toFixed(2) : '';
   const used = t ? usedChainsCount(t.name) : 0;
   const rankInput = $('typeRank');
+  const keyInput = $('typeKey');
+  const prefixInput = $('typePrefix');
   rankInput.disabled = !!used;
+  keyInput.disabled = !!used;
+  prefixInput.disabled = !!used;
   // 失焦后自动补足到两位小数
   rankInput.onblur = function(){
     const v = parseFloat(this.value);
@@ -673,36 +709,53 @@ function openTypeModal(id){
   };
   $('typeRankHint').className = used ? 'form-hint err' : 'form-hint';
   $('typeRankHint').textContent = used
-    ? `该类型已被 ${used} 条关系链引用，排序值不可修改，仅名称可修改`
-    : '最多两位小数；推荐 10/20/30… 预留间隙便于后续插入层级';
+    ? `该类型已被 ${used} 条关系链引用，排序值、key、编码前缀不可修改，仅名称可修改`
+    : '最多两位小数，小数点前最多3位数字；推荐 10/20/30… 预留间隙便于后续插入层级';
   $('typeNameHint').className = 'form-hint';
   $('typeNameHint').textContent = '最多20个字符';
+  $('typeKeyHint').className = 'form-hint';
+  $('typeKeyHint').textContent = '最多20个字符';
+  $('typePrefixHint').className = 'form-hint';
+  $('typePrefixHint').textContent = '支持输入5个字符，最后一位固定（总共6位）：销售S、交付D、服务A';
   openModal('typeModal');
 }
 
 function saveType(){
+  const key = $('typeKey').value.trim();
   const name = $('typeName').value.trim();
+  const prefix = $('typePrefix').value.trim();
   const rankRaw = $('typeRank').value.trim();
+  if(!key){ $('typeKeyHint').className='form-hint err'; $('typeKeyHint').textContent='请输入组织类型key'; return; }
+  if(key.length>20){ $('typeKeyHint').className='form-hint err'; $('typeKeyHint').textContent='key最多20个字符'; return; }
   if(!name){ $('typeNameHint').className='form-hint err'; $('typeNameHint').textContent='请输入组织类型名称'; return; }
   if(name.length>20){ $('typeNameHint').className='form-hint err'; $('typeNameHint').textContent='名称最多20个字符'; return; }
+  if(!prefix){ $('typePrefixHint').className='form-hint err'; $('typePrefixHint').textContent='请输入组织类型编码前缀'; return; }
+  if(prefix.length>5){ $('typePrefixHint').className='form-hint err'; $('typePrefixHint').textContent='编码前缀最多5个字符'; return; }
   if(editTypeId && editTypeId==='1099'){ closeModal('typeModal'); toast('门店类型为系统预置类型，不可修改'); return; }
   if(!rankRaw){ $('typeRankHint').className='form-hint err'; $('typeRankHint').textContent='请输入排序值'; return; }
   const rank = Number(rankRaw);
   if(isNaN(rank) || rank<0){ $('typeRankHint').className='form-hint err'; $('typeRankHint').textContent='排序值必须为数字'; return; }
-  if(!/^\d+(\.\d{1,2})?$/.test(rankRaw)){ $('typeRankHint').className='form-hint err'; $('typeRankHint').textContent='最多输入两位小数'; return; }
+  if(!/^\d{1,3}(\.\d{1,2})?$/.test(rankRaw)){ $('typeRankHint').className='form-hint err'; $('typeRankHint').textContent='小数点前最多3位数字，最多输入两位小数'; return; }
   const dup = DATA[curCh].types.find(x=>x.name===name && x.id!==editTypeId);
   if(dup){ $('typeNameHint').className='form-hint err'; $('typeNameHint').textContent='当前渠道已存在同名组织类型'; return; }
+  const dupKey = DATA[curCh].types.find(x=>x.key===key && x.id!==editTypeId);
+  if(dupKey){ $('typeKeyHint').className='form-hint err'; $('typeKeyHint').textContent='当前渠道已存在相同key'; return; }
 
+  const now = new Date().toLocaleString('zh-CN',{hour12:false}).replace(/\//g,'-');
+  const updater = '李艳（liyan66）';
   if(editTypeId){
     const t = DATA[curCh].types.find(x=>x.id===editTypeId);
     t.name = name;
+    t.key = key;
+    t.codePrefix = prefix;
     if(!t.rank || t.rank===Number(rankRaw) || usedChainsCount(t.name)===0) t.rank = rank;
-    // 同步更新关系链 combo 引用（demo 简化：仅当名称未变）
+    t.updatedBy = updater;
+    t.updatedAt = now;
     toast('已保存（demo：修改即时生效）');
   }else{
     const newId = String(Math.max(...DATA[curCh].types.map(x=>Number(x.id)))+1);
-    DATA[curCh].types.push({id:newId, name, rank, countries:[]});
-    toast(`已新增组织类型【${newId}-${name}】`);
+    DATA[curCh].types.push({id:newId, key, name, codePrefix:prefix, rank, countries:[], updatedBy:updater, updatedAt:now});
+    toast(`已新增组织类型【${newId}-${name}】，已自动新增对应岗位类型`);
   }
   closeModal('typeModal'); renderTypes();
 }
@@ -733,10 +786,12 @@ function renderChains(){
         <td class="num">${c.id}</td>
         <td><span class="chain-text">${struct}</span></td>
         <td>${csText}</td>
+        <td>${c.updatedBy||'—'}</td>
+        <td class="muted" style="font-size:12px">${c.updatedAt||'—'}</td>
         <td><button class="btn-link" onclick="openChainModal('${c.id}')">编辑</button></td>
       </tr>`;
     }).join('');
-  $('chainTbody').innerHTML = rows || '<tr><td colspan="4" style="text-align:center;color:var(--text-3);padding:32px">暂无数据</td></tr>';
+  $('chainTbody').innerHTML = rows || '<tr><td colspan="6" style="text-align:center;color:var(--text-3);padding:32px">暂无数据</td></tr>';
 }
 
 /* ================= 关系链弹窗 ================= */
@@ -965,15 +1020,19 @@ function saveChain(){
     }
   }
   const picked = [...draftState.countries];
+  const now = new Date().toLocaleString('zh-CN',{hour12:false}).replace(/\//g,'-');
+  const updater = '李艳（liyan66）';
   if(editChainId){
     const c = DATA[curCh].chains.find(x=>x.id===editChainId);
     if(!c.countries.length){ c.combo = combo; c.gran = grans; }
     c.countries = picked;
+    c.updatedBy = updater;
+    c.updatedAt = now;
     toast(`已保存【${c.id}】（demo）`);
   }else{
     const prefix = {sell:'S', deliver:'D', service:'V'}[curCh];
     const newId = `CHAIN-${prefix}-00${DATA[curCh].chains.length+1}`;
-    DATA[curCh].chains.push({id:newId, combo, gran:grans, countries:picked, activeNodes:{}});
+    DATA[curCh].chains.push({id:newId, combo, gran:grans, countries:picked, activeNodes:{}, updatedBy:updater, updatedAt:now});
     toast(`已新增关系链【${newId}】（demo）`);
   }
   closeModal('chainModal'); renderChains(); renderTypes(); fillChainSearchOptions();
