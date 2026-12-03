@@ -666,6 +666,11 @@ function openTypeModal(id){
   const used = t ? usedChainsCount(t.name) : 0;
   const rankInput = $('typeRank');
   rankInput.disabled = !!used;
+  // 失焦后自动补足到两位小数
+  rankInput.onblur = function(){
+    const v = parseFloat(this.value);
+    if(!isNaN(v) && this.value.trim()!=='') this.value = v.toFixed(2);
+  };
   $('typeRankHint').className = used ? 'form-hint err' : 'form-hint';
   $('typeRankHint').textContent = used
     ? `该类型已被 ${used} 条关系链引用，排序值不可修改，仅名称可修改`
