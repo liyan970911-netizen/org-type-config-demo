@@ -1165,9 +1165,44 @@ function openLogModal(kind, id){
   openModal('logModal');
 }
 function seedLogs(){
-  Object.keys(DATA).forEach(ch=>{
-    DATA[ch].types.forEach(t=>{ addLog('type', t.id, [`新建组织类型 【${t.id}-${t.name}】`], t.updatedAt, t.updatedBy); });
-    DATA[ch].chains.forEach(c=>{ addLog('chain', c.id, [`新建关系链 【${c.id}】`], c.updatedAt, c.updatedBy); });
+  const OPS = ['李艳（liyan66）','张伟（zhangwei5）','王芳（wangfang3）'];
+  const parse = s => new Date(s.replace(/-/g,'/'));
+  const fmt = d => { const z=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`; };
+  // entries：旧→新 依次 mock，最新一条与列表「最后更新人/时间」保持一致
+  const push = (kind, id, entries, updatedBy, updatedAt, salt)=>{
+    const base = parse(updatedAt);
+    entries.forEach((lines, i)=>{
+      const dist = entries.length-1-i; // 0 = 最新
+      const t = new Date(base.getTime() - dist*2*86400000 - (salt%5)*3600000 - ((dist*37+salt*13)%60)*60000);
+      addLog(kind, id, lines, fmt(t), dist===0 ? updatedBy : OPS[(salt+i)%3]);
+    });
+  };
+  Object.keys(DATA).forEach((ch, ci)=>{
+    const suffix = ch==='sell'?'S':ch==='deliver'?'D':'A';
+    DATA[ch].types.forEach((t, ti)=>{
+      push('type', t.id, [
+        [`新建组织类型 【${t.id}-${t.name}】`],
+        [logLine('组织类型key', `${t.key||'—'}_v1`, t.key||'—')],
+        [logLine('组织类型名称', `${t.name}（试运行）`, t.name)],
+        [logLine('编码前缀', `${t.codePrefix||'—'}0`, `${t.codePrefix||'—'}${suffix}`)],
+        [logLine('排序值 rank', (t.rank-10).toFixed(2), t.rank.toFixed(2))],
+      ], t.updatedBy, t.updatedAt, ti+ci*3);
+    });
+    DATA[ch].chains.forEach((c, cj)=>{
+      const comboOld = c.combo.slice(0,-1).join(' → ') || '—';
+      const gKeys = Object.keys(c.gran||{});
+      const g0 = gKeys[0] || c.combo[0];
+      const gi = (c.gran||{})[g0] ?? 0;
+      const extra = ALL_COUNTRIES.find(x=>!c.countries.includes(x)) || '韩国';
+      const csFrom = c.countries.length ? (c.countries.slice(0,-1).join('、')||'—') : '日本';
+      push('chain', c.id, [
+        [`新建关系链 【${c.id}】`],
+        [`- 移除适用国家 【${extra}】`],
+        [logLine('组织类型（链路）', comboOld, c.combo.join(' → '))],
+        [logLine(`划分粒度-${g0}`, GRAN[gi===0?1:gi-1], granName(gi))],
+        [logLine('适用国家/地区', csFrom, c.countries.join('、')||'—')],
+      ], c.updatedBy, c.updatedAt, cj+ci*3);
+    });
   });
 }
 
