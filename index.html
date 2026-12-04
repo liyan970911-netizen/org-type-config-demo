@@ -119,6 +119,12 @@
   .multi-select.open .ms-panel{display:block;}
   .ms-opt{display:flex; align-items:center; gap:8px; padding:6px 12px; cursor:pointer; font-size:13px;}
   .ms-opt:hover{background:var(--bg-hover);}
+  .ms-search{
+    width:100%; box-sizing:border-box; border:none; border-bottom:1px solid var(--border);
+    padding:7px 10px; font-size:13px; outline:none; position:sticky; top:0; background:var(--bg-card);
+  }
+  .ms-search:focus{box-shadow:none;}
+  .ms-empty{padding:10px 12px; color:var(--text-3); font-size:12px;}
   /* 数字输入框去掉自动增减按钮 */
   input[type="number"]{-moz-appearance:textfield; appearance:textfield;}
   input[type="number"]::-webkit-outer-spin-button,
@@ -1292,40 +1298,56 @@ function seedLogs(){
 
 /* ================= 多选下拉 ================= */
 const MS = {
-  typeCountry:  {sel:[], placeholder:'全部国家', getOpts:()=>ALL_COUNTRIES, onChange:()=>renderTypes()},
-  chainType:    {sel:[], placeholder:'全部组织类型', getOpts:()=>DATA[curCh].types.map(t=>t.name), onChange:()=>renderChains()},
-  chainCountry: {sel:[], placeholder:'全部国家', getOpts:()=>ALL_COUNTRIES, onChange:()=>renderChains()},
+  typeCountry:  {sel:[], q:'', placeholder:'全部国家', getOpts:()=>ALL_COUNTRIES.map(c=>({v:c, l:c})), onChange:()=>renderTypes()},
+  chainType:    {sel:[], q:'', placeholder:'全部组织类型', getOpts:()=>DATA[curCh].types.map(t=>({v:t.name, l:`${t.id}-${t.name}`})), onChange:()=>renderChains()},
+  chainCountry: {sel:[], q:'', placeholder:'全部国家', getOpts:()=>ALL_COUNTRIES.map(c=>({v:c, l:c})), onChange:()=>renderChains()},
 };
-function renderMs(id){
+function msLabel(id, v){ const o = MS[id].getOpts().find(x=>x.v===v); return o ? o.l : v; }
+function renderMsTags(id){
   const m = MS[id];
   $(id+'Tags').innerHTML = m.sel.length
-    ? m.sel.map(v=>`<span class="ms-tag">${v}<button class="ms-x" onclick="event.stopPropagation();msRemove('${id}','${v}')">✕</button></span>`).join('')
+    ? m.sel.map(v=>`<span class="ms-tag">${msLabel(id,v)}<button class="ms-x" onclick="event.stopPropagation();msRemove('${id}','${v}')">✕</button></span>`).join('')
     : `<span class="ms-placeholder">${m.placeholder}</span>`;
-  $(id+'Panel').innerHTML = m.getOpts().map(o=>{
-    const on = m.sel.includes(o);
-    return `<label class="ms-opt"><input type="checkbox" ${on?'checked':''} onchange="msToggle('${id}','${o}',this.checked)"> ${o}</label>`;
-  }).join('');
 }
+function renderMsOpts(id){
+  const m = MS[id];
+  const q = m.q.trim().toLowerCase();
+  const opts = m.getOpts().filter(o=>!q || o.l.toLowerCase().includes(q));
+  $(id+'Opts').innerHTML = opts.length
+    ? opts.map(o=>{
+        const on = m.sel.includes(o.v);
+        return `<label class="ms-opt"><input type="checkbox" ${on?'checked':''} onchange="msToggle('${id}','${o.v}',this.checked)"> ${o.l}</label>`;
+      }).join('')
+    : '<div class="ms-empty">无匹配项</div>';
+}
+function renderMs(id){
+  const m = MS[id];
+  renderMsTags(id);
+  $(id+'Panel').innerHTML = `<input class="ms-search" placeholder="输入关键字模糊筛选" value="${m.q.replace(/"/g,'&quot;')}" oninput="msSearch('${id}',this.value)">` +
+    `<div class="ms-opts" id="${id}Opts"></div>`;
+  renderMsOpts(id);
+}
+function msSearch(id, q){ MS[id].q = q; renderMsOpts(id); }
 function msToggle(id, v, on){
   const m = MS[id];
   if(on){ if(!m.sel.includes(v)) m.sel.push(v); } else { m.sel = m.sel.filter(x=>x!==v); }
-  renderMs(id); m.onChange();
+  renderMsTags(id); renderMsOpts(id); m.onChange();
 }
 function msRemove(id, v){ msToggle(id, v, false); }
 function toggleMs(id){
   const wrap = $(id), open = wrap.classList.contains('open');
   closeAllMs();
-  if(!open){ renderMs(id); wrap.classList.add('open'); }
+  if(!open){ MS[id].q=''; renderMs(id); wrap.classList.add('open'); }
 }
 function closeAllMs(){ document.querySelectorAll('.multi-select.open').forEach(x=>x.classList.remove('open')); }
 document.addEventListener('click', e=>{ if(!e.target.closest || !e.target.closest('.multi-select')) closeAllMs(); });
 function resetTypeSearch(){
   $('typeSearchId').value=''; $('typeNameId').value=''; $('typeSearchPrefix').value='';
-  MS.typeCountry.sel=[]; renderMs('typeCountry'); renderTypes();
+  MS.typeCountry.sel=[]; MS.typeCountry.q=''; renderMs('typeCountry'); renderTypes();
 }
 function resetChainSearch(){
   $('chainSearchId').value='';
-  MS.chainType.sel=[]; MS.chainCountry.sel=[];
+  MS.chainType.sel=[]; MS.chainType.q=''; MS.chainCountry.sel=[]; MS.chainCountry.q='';
   renderMs('chainType'); renderMs('chainCountry'); renderChains();
 }
 
