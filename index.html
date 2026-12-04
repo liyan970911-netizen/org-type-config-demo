@@ -1097,8 +1097,8 @@ function saveChain(){
       const b = before.gran[n], a = grans[n];
       if((b??null)!==(a??null)) lines.push(logLine(`划分粒度-${n}`, b===undefined?'—':granName(b), a===undefined?'—':granName(a)));
     });
-    const cb = before.countries.join('、'), ca = picked.join('、');
-    if(cb!==ca) lines.push(logLine('适用国家/地区', cb||'—', ca||'—'));
+    const countryChg = countryLine(before.countries, picked);
+    if(countryChg) lines.push(countryChg);
     if(lines.length) addLog('chain', c.id, lines);
     toast(`已保存【${c.id}】（demo）`);
   }else{
@@ -1128,8 +1128,9 @@ function removeCountryFromChain(country){
     return;
   }
   if(c){
+    const beforeCs = [...c.countries];
     c.countries = c.countries.filter(x=>x!==country);
-    addLog('chain', c.id, [`- 移除适用国家 【${country}】`]);
+    addLog('chain', c.id, [countryLine(beforeCs, c.countries)]);
   }
   draftState.countries = draftState.countries.filter(x=>x!==country);
   toast(`已将【${country}】从当前链路移除（demo）`);
@@ -1151,6 +1152,14 @@ function addLog(kind, id, lines, time, operator){
   LOGS[k].unshift({time:now, operator:operator||'李艳（liyan66）', lines});
 }
 function logLine(field, from, to){ return `- ${field}：由 【${from}】 更改为 【${to}】`; }
+function countryLine(before, after){
+  const added = after.filter(x=>!before.includes(x));
+  const removed = before.filter(x=>!after.includes(x));
+  const parts = [];
+  if(added.length) parts.push(`新增【${added.join('、')}】`);
+  if(removed.length) parts.push(`移除【${removed.join('、')}】`);
+  return parts.length ? `- 适用国家/地区：${parts.join('，')}` : '';
+}
 function openLogModal(kind, id){
   const logs = LOGS[kind+'|'+id] || [];
   $('logModalTitle').textContent = (kind==='type'?'组织类型':'关系链') + `【${id}】操作日志`;
@@ -1199,15 +1208,16 @@ function seedLogs(){
       const g0 = gKeys[0] || c.combo[0];
       const gi = (c.gran||{})[g0] ?? 0;
       const extra = ALL_COUNTRIES.find(x=>!c.countries.includes(x)) || '韩国';
-      const csFrom = c.countries.length ? (c.countries.slice(0,-1).join('、')||'—') : '日本';
+      const extra2 = ALL_COUNTRIES.find(x=>!c.countries.includes(x) && x!==extra) || '法国';
+      const csBefore = c.countries.length ? [extra2, ...c.countries.slice(0,-1)] : ['韩国','德国'];
       push('chain', c.id, [
         [`新建关系链 【${c.id}】`],
-        [`- 移除适用国家 【${extra}】`],
+        [`- 适用国家/地区：移除【${extra}】`],
         [ // 一次操作修改多个字段：同一单元格换行展示
           logLine('组织类型（链路）', comboOld, comboText(c.combo, ch)),
           logLine(`划分粒度-${g0}`, GRAN[gi===0?1:gi-1], granName(gi)),
         ],
-        [logLine('适用国家/地区', csFrom, c.countries.join('、')||'—')],
+        [countryLine(csBefore, c.countries)],
       ], c.updatedBy, c.updatedAt, cj+ci*3);
     });
   });
