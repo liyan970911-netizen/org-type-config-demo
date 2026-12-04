@@ -93,6 +93,32 @@
   .input:focus, .select:focus{border-color:var(--hi-blue); box-shadow:0 0 0 2px var(--hi-blue-light);}
   .input::placeholder{color:var(--text-3);}
   .input[disabled]{background:var(--bg-hover); color:var(--text-3); cursor:not-allowed;}
+
+  /* ===== 多选下拉 ===== */
+  .multi-select{position:relative; width:200px;}
+  .ms-control{
+    min-height:32px; border:1px solid var(--border); border-radius:var(--radius-s);
+    padding:3px 26px 3px 6px; background:var(--bg-card); cursor:pointer; position:relative;
+    display:flex; flex-wrap:wrap; gap:4px; align-items:center;
+  }
+  .multi-select.open .ms-control{border-color:var(--hi-blue); box-shadow:0 0 0 2px var(--hi-blue-light);}
+  .ms-arrow{position:absolute; right:8px; top:50%; transform:translateY(-50%); color:var(--text-3); font-size:12px; pointer-events:none;}
+  .ms-placeholder{color:var(--text-3); font-size:14px; padding-left:4px;}
+  .ms-tag{
+    display:inline-flex; align-items:center; gap:3px; background:var(--hi-blue-light); color:var(--hi-blue-deep);
+    border-radius:3px; padding:1px 4px 1px 7px; font-size:12px; line-height:18px; max-width:170px;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  .ms-x{border:none; background:none; color:var(--hi-blue-deep); cursor:pointer; font-size:11px; padding:0 2px; line-height:1;}
+  .ms-x:hover{color:var(--red);}
+  .ms-panel{
+    display:none; position:absolute; top:36px; left:0; width:100%; max-height:220px; overflow-y:auto;
+    background:var(--bg-card); border:1px solid var(--border); border-radius:var(--radius-s);
+    box-shadow:var(--shadow-modal); z-index:150; padding:4px 0;
+  }
+  .multi-select.open .ms-panel{display:block;}
+  .ms-opt{display:flex; align-items:center; gap:8px; padding:6px 12px; cursor:pointer; font-size:13px;}
+  .ms-opt:hover{background:var(--bg-hover);}
   /* 数字输入框去掉自动增减按钮 */
   input[type="number"]{-moz-appearance:textfield; appearance:textfield;}
   input[type="number"]::-webkit-outer-spin-button,
@@ -330,8 +356,16 @@
           <div class="field"><span class="field-label">组织类型ID</span><input class="input" id="typeSearchId" placeholder="请输入类型ID" oninput="renderTypes()"></div>
           <div class="field"><span class="field-label">组织类型名称</span><input class="input" id="typeNameId" placeholder="请输入名称" oninput="renderTypes()"></div>
           <div class="field"><span class="field-label">编码前缀</span><input class="input" id="typeSearchPrefix" placeholder="请输入前缀" oninput="renderTypes()"></div>
-          <div class="field"><span class="field-label">最后更新人</span><input class="input" id="typeSearchUpdater" placeholder="请输入更新人" oninput="renderTypes()"></div>
-          <button class="btn" onclick="document.getElementById('typeSearchId').value='';document.getElementById('typeNameId').value='';document.getElementById('typeSearchPrefix').value='';document.getElementById('typeSearchUpdater').value='';renderTypes()">重置</button>
+          <div class="field"><span class="field-label">涉及国家（多选）</span>
+            <div class="multi-select" id="typeCountry">
+              <div class="ms-control" onclick="toggleMs('typeCountry')">
+                <div class="ms-tags" id="typeCountryTags"></div>
+                <span class="ms-arrow">▾</span>
+              </div>
+              <div class="ms-panel" id="typeCountryPanel"></div>
+            </div>
+          </div>
+          <button class="btn" onclick="resetTypeSearch()">重置</button>
         </div>
         <table class="hi-table">
           <thead>
@@ -367,16 +401,24 @@
         <div class="search-bar">
           <div class="field"><span class="field-label">组织关系链ID</span><input class="input" id="chainSearchId" placeholder="请输入关系链ID" oninput="renderChains()"></div>
           <div class="field"><span class="field-label">组织类型（多选）</span>
-            <select class="select" id="chainSearchType" onchange="renderChains()">
-              <option value="">全部组织类型</option>
-            </select>
+            <div class="multi-select" id="chainType">
+              <div class="ms-control" onclick="toggleMs('chainType')">
+                <div class="ms-tags" id="chainTypeTags"></div>
+                <span class="ms-arrow">▾</span>
+              </div>
+              <div class="ms-panel" id="chainTypePanel"></div>
+            </div>
           </div>
           <div class="field"><span class="field-label">关联国家（多选）</span>
-            <select class="select" id="chainSearchCountry" onchange="renderChains()">
-              <option value="">全部国家</option>
-            </select>
+            <div class="multi-select" id="chainCountry">
+              <div class="ms-control" onclick="toggleMs('chainCountry')">
+                <div class="ms-tags" id="chainCountryTags"></div>
+                <span class="ms-arrow">▾</span>
+              </div>
+              <div class="ms-panel" id="chainCountryPanel"></div>
+            </div>
           </div>
-          <button class="btn" onclick="document.getElementById('chainSearchId').value='';document.getElementById('chainSearchType').value='';document.getElementById('chainSearchCountry').value='';renderChains()">重置</button>
+          <button class="btn" onclick="resetChainSearch()">重置</button>
         </div>
         <table class="hi-table">
           <thead>
@@ -699,9 +741,9 @@ function renderTypes(){
   const kwId = $('typeSearchId').value.trim();
   const kwName = $('typeNameId').value.trim();
   const kwPrefix = $('typeSearchPrefix') ? $('typeSearchPrefix').value.trim() : '';
-  const kwUpdater = $('typeSearchUpdater') ? $('typeSearchUpdater').value.trim() : '';
+  const csSel = MS.typeCountry.sel;
   const rows = DATA[curCh].types
-    .filter(t=>(!kwId || t.id.includes(kwId)) && (!kwName || t.name.includes(kwName)) && (!kwPrefix || (t.codePrefix||'').includes(kwPrefix)) && (!kwUpdater || (t.updatedBy||'').includes(kwUpdater)))
+    .filter(t=>(!kwId || t.id.includes(kwId)) && (!kwName || t.name.includes(kwName)) && (!kwPrefix || (t.codePrefix||'').includes(kwPrefix)) && (!csSel.length || csSel.some(x=>t.countries.includes(x))))
     .sort((a,b)=>{
       let d = 0;
       if(sortField === 'rank'){
@@ -818,19 +860,14 @@ function saveType(){
 
 /* ================= 关系链列表 ================= */
 function fillChainSearchOptions(){
-  const selT = $('chainSearchType');
-  selT.innerHTML = '<option value="">全部组织类型</option>' +
-    DATA[curCh].types.map(t=>`<option value="${t.name}">【${t.id}】-${t.name}</option>`).join('');
-  const bound = [...new Set(DATA[curCh].chains.flatMap(c=>c.countries))];
-  $('chainSearchCountry').innerHTML = '<option value="">全部国家</option>' +
-    ALL_COUNTRIES.map(c=>`<option value="${c}" ${bound.includes(c)?'':'disabled'}>${c}${bound.includes(c)?'':'（未绑定）'}</option>`).join('');
+  MS.chainType.sel = MS.chainType.sel.filter(v=>DATA[curCh].types.some(t=>t.name===v));
+  renderMs('chainType'); renderMs('chainCountry');
 }
 function renderChains(){
   const kwId = $('chainSearchId').value.trim();
-  const tFilter = $('chainSearchType').value;
-  const cFilter = $('chainSearchCountry').value;
+  const tSel = MS.chainType.sel, cSel = MS.chainCountry.sel;
   const rows = DATA[curCh].chains
-    .filter(c=>(!kwId || c.id.includes(kwId)) && (!tFilter || c.combo.includes(tFilter)) && (!cFilter || c.countries.includes(cFilter)))
+    .filter(c=>(!kwId || c.id.includes(kwId)) && (!tSel.length || tSel.some(x=>c.combo.includes(x))) && (!cSel.length || cSel.some(x=>c.countries.includes(x))))
     .map(c=>{
       const struct = `【001-全球总部】 → 【002-${DATA[curCh].hq}】 → ` + c.combo.map(n=>{
         const t = typeOf(n);
@@ -1220,8 +1257,47 @@ function seedLogs(){
   });
 }
 
+/* ================= 多选下拉 ================= */
+const MS = {
+  typeCountry:  {sel:[], placeholder:'全部国家', getOpts:()=>ALL_COUNTRIES, onChange:()=>renderTypes()},
+  chainType:    {sel:[], placeholder:'全部组织类型', getOpts:()=>DATA[curCh].types.map(t=>t.name), onChange:()=>renderChains()},
+  chainCountry: {sel:[], placeholder:'全部国家', getOpts:()=>ALL_COUNTRIES, onChange:()=>renderChains()},
+};
+function renderMs(id){
+  const m = MS[id];
+  $(id+'Tags').innerHTML = m.sel.length
+    ? m.sel.map(v=>`<span class="ms-tag">${v}<button class="ms-x" onclick="event.stopPropagation();msRemove('${id}','${v}')">✕</button></span>`).join('')
+    : `<span class="ms-placeholder">${m.placeholder}</span>`;
+  $(id+'Panel').innerHTML = m.getOpts().map(o=>{
+    const on = m.sel.includes(o);
+    return `<label class="ms-opt"><input type="checkbox" ${on?'checked':''} onchange="msToggle('${id}','${o}',this.checked)"> ${o}</label>`;
+  }).join('');
+}
+function msToggle(id, v, on){
+  const m = MS[id];
+  if(on){ if(!m.sel.includes(v)) m.sel.push(v); } else { m.sel = m.sel.filter(x=>x!==v); }
+  renderMs(id); m.onChange();
+}
+function msRemove(id, v){ msToggle(id, v, false); }
+function toggleMs(id){
+  const wrap = $(id), open = wrap.classList.contains('open');
+  closeAllMs();
+  if(!open){ renderMs(id); wrap.classList.add('open'); }
+}
+function closeAllMs(){ document.querySelectorAll('.multi-select.open').forEach(x=>x.classList.remove('open')); }
+document.addEventListener('click', e=>{ if(!e.target.closest || !e.target.closest('.multi-select')) closeAllMs(); });
+function resetTypeSearch(){
+  $('typeSearchId').value=''; $('typeNameId').value=''; $('typeSearchPrefix').value='';
+  MS.typeCountry.sel=[]; renderMs('typeCountry'); renderTypes();
+}
+function resetChainSearch(){
+  $('chainSearchId').value='';
+  MS.chainType.sel=[]; MS.chainCountry.sel=[];
+  renderMs('chainType'); renderMs('chainCountry'); renderChains();
+}
+
 /* ================= 初始化 ================= */
-seedLogs(); renderTypes(); renderChains(); fillChainSearchOptions();
+seedLogs(); renderMs('typeCountry'); renderTypes(); renderChains(); fillChainSearchOptions();
 </script>
 </body>
 </html>
