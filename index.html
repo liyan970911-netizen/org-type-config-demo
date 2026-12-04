@@ -161,12 +161,10 @@
   .tip-pop.right{left:auto; right:0; transform:none;}
 
   /* ===== 操作日志 ===== */
-  .log-item{border:1px solid var(--border); border-radius:var(--radius-s); padding:10px 12px; margin-bottom:12px;}
-  .log-item:last-child{margin-bottom:0;}
-  .log-meta{font-size:13px; margin-bottom:8px;}
   .log-table{width:100%; border-collapse:collapse; font-size:12px;}
-  .log-table th, .log-table td{border:1px solid var(--border-light); padding:5px 8px; text-align:left; word-break:break-all;}
+  .log-table th, .log-table td{border:1px solid var(--border-light); padding:6px 10px; text-align:left; word-break:break-all; vertical-align:top;}
   .log-table th{background:var(--bg-hover); font-weight:500; color:var(--text-2);}
+  .log-table td div{line-height:21px;}
 
   /* ===== 弹窗 ===== */
   .modal-mask{
@@ -804,23 +802,17 @@ function saveType(){
     if(!t.rank || t.rank===Number(rankRaw) || usedChainsCount(t.name)===0) t.rank = rank;
     t.updatedBy = updater;
     t.updatedAt = now;
-    const changes = [];
-    if(before.key!==t.key) changes.push({field:'组织类型key', from:before.key||'—', to:t.key||'—'});
-    if(before.name!==t.name) changes.push({field:'组织类型名称', from:before.name, to:t.name});
-    if(before.codePrefix!==t.codePrefix) changes.push({field:'编码前缀', from:before.codePrefix||'—', to:t.codePrefix||'—'});
-    if(before.rank!==t.rank) changes.push({field:'排序值 rank', from:before.rank.toFixed(2), to:t.rank.toFixed(2)});
-    if(changes.length) addLog('type', t.id, '编辑', changes);
+    const lines = [];
+    if(before.key!==t.key) lines.push(logLine('组织类型key', before.key||'—', t.key||'—'));
+    if(before.name!==t.name) lines.push(logLine('组织类型名称', before.name, t.name));
+    if(before.codePrefix!==t.codePrefix) lines.push(logLine('编码前缀', before.codePrefix||'—', t.codePrefix||'—'));
+    if(before.rank!==t.rank) lines.push(logLine('排序值 rank', before.rank.toFixed(2), t.rank.toFixed(2)));
+    if(lines.length) addLog('type', t.id, lines);
     toast('已保存（demo：修改即时生效）');
   }else{
     const newId = String(Math.max(...DATA[curCh].types.map(x=>Number(x.id)))+1);
     DATA[curCh].types.push({id:newId, key, name, codePrefix:prefix, rank, countries:[], updatedBy:updater, updatedAt:now});
-    const suffix = curCh==='sell'?'S':curCh==='deliver'?'D':'A';
-    addLog('type', newId, '新增', [
-      {field:'组织类型key', from:'—', to:key},
-      {field:'组织类型名称', from:'—', to:name},
-      {field:'编码前缀', from:'—', to:prefix+suffix},
-      {field:'排序值 rank', from:'—', to:rank.toFixed(2)},
-    ]);
+    addLog('type', newId, [`新建组织类型 【${newId}-${name}】`]);
     toast(`已新增组织类型【${newId}-${name}】，已自动新增对应岗位类型`);
   }
   closeModal('typeModal'); renderTypes();
@@ -1095,29 +1087,24 @@ function saveChain(){
     c.countries = picked;
     c.updatedBy = updater;
     c.updatedAt = now;
-    const changes = [];
+    const lines = [];
     const comboBefore = before.combo.join(' → ');
     const comboAfter = combo.join(' → ');
-    if(comboBefore!==comboAfter) changes.push({field:'组织类型（链路）', from:comboBefore||'—', to:comboAfter||'—'});
+    if(comboBefore!==comboAfter) lines.push(logLine('组织类型（链路）', comboBefore||'—', comboAfter||'—'));
     const granNames = new Set([...Object.keys(before.gran), ...Object.keys(grans)]);
     granNames.forEach(n=>{
       const b = before.gran[n], a = grans[n];
-      if((b??null)!==(a??null)) changes.push({field:`划分粒度-${n}`, from:b===undefined?'—':granName(b), to:a===undefined?'—':granName(a)});
+      if((b??null)!==(a??null)) lines.push(logLine(`划分粒度-${n}`, b===undefined?'—':granName(b), a===undefined?'—':granName(a)));
     });
     const cb = before.countries.join('、'), ca = picked.join('、');
-    if(cb!==ca) changes.push({field:'适用国家/地区', from:cb||'—', to:ca||'—'});
-    if(changes.length) addLog('chain', c.id, '编辑', changes);
+    if(cb!==ca) lines.push(logLine('适用国家/地区', cb||'—', ca||'—'));
+    if(lines.length) addLog('chain', c.id, lines);
     toast(`已保存【${c.id}】（demo）`);
   }else{
     const prefix = {sell:'S', deliver:'D', service:'V'}[curCh];
     const newId = `CHAIN-${prefix}-00${DATA[curCh].chains.length+1}`;
     DATA[curCh].chains.push({id:newId, combo, gran:grans, countries:picked, activeNodes:{}, updatedBy:updater, updatedAt:now});
-    const granText = Object.keys(grans).map(n=>`${n}（${granName(grans[n])}）`).join('、') || '—';
-    addLog('chain', newId, '新增', [
-      {field:'组织类型（链路）', from:'—', to:combo.join(' → ')},
-      {field:'划分粒度', from:'—', to:granText},
-      {field:'适用国家/地区', from:'—', to:picked.join('、')||'—'},
-    ]);
+    addLog('chain', newId, [`新建关系链 【${newId}】`]);
     toast(`已新增关系链【${newId}】（demo）`);
   }
   closeModal('chainModal'); renderChains(); renderTypes(); fillChainSearchOptions();
@@ -1140,9 +1127,8 @@ function removeCountryFromChain(country){
     return;
   }
   if(c){
-    const beforeCs = [...c.countries];
     c.countries = c.countries.filter(x=>x!==country);
-    addLog('chain', c.id, '移除适用国家', [{field:'适用国家/地区', from:beforeCs.join('、')||'—', to:c.countries.join('、')||'—'}]);
+    addLog('chain', c.id, [`- 移除适用国家 【${country}】`]);
   }
   draftState.countries = draftState.countries.filter(x=>x!==country);
   toast(`已将【${country}】从当前链路移除（demo）`);
@@ -1153,45 +1139,35 @@ function removeCountryFromChain(country){
 
 /* ================= 操作日志 ================= */
 const LOGS = {};
-function addLog(kind, id, action, changes, time, operator){
+function fmtNow(){
+  const d = new Date(), z = n=>String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`;
+}
+function addLog(kind, id, lines, time, operator){
   const k = kind+'|'+id;
   if(!LOGS[k]) LOGS[k] = [];
-  const now = time || new Date().toLocaleString('zh-CN',{hour12:false}).replace(/\//g,'-');
-  LOGS[k].unshift({time:now, operator:operator||'李艳（liyan66）', action, changes});
+  const now = time || fmtNow();
+  LOGS[k].unshift({time:now, operator:operator||'李艳（liyan66）', lines});
 }
+function logLine(field, from, to){ return `- ${field}：由 【${from}】 更改为 【${to}】`; }
 function openLogModal(kind, id){
   const logs = LOGS[kind+'|'+id] || [];
   $('logModalTitle').textContent = (kind==='type'?'组织类型':'关系链') + `【${id}】操作日志`;
-  $('logBody').innerHTML = logs.length ? logs.map(l=>`
-    <div class="log-item">
-      <div class="log-meta"><b>${l.action}</b> · ${l.operator} · <span class="muted">${l.time}</span></div>
-      <table class="log-table">
-        <thead><tr><th style="width:140px">字段</th><th>操作前</th><th>操作后</th></tr></thead>
-        <tbody>${l.changes.map(ch=>`<tr><td>${ch.field}</td><td class="muted">${ch.from}</td><td><b>${ch.to}</b></td></tr>`).join('')}</tbody>
-      </table>
-    </div>`).join('')
-    : '<div style="color:var(--text-3);text-align:center;padding:30px">暂无操作记录</div>';
+  $('logBody').innerHTML = logs.length ? `
+    <table class="log-table">
+      <thead><tr><th style="width:160px">操作时间</th><th style="width:150px">操作人</th><th>操作记录</th></tr></thead>
+      <tbody>${logs.map(l=>`<tr>
+        <td class="muted nowrap">${l.time}</td>
+        <td class="nowrap">${l.operator}</td>
+        <td>${l.lines.map(x=>`<div>${x}</div>`).join('')}</td>
+      </tr>`).join('')}</tbody>
+    </table>` : '<div style="color:var(--text-3);text-align:center;padding:30px">暂无操作记录</div>';
   openModal('logModal');
 }
 function seedLogs(){
   Object.keys(DATA).forEach(ch=>{
-    const suffix = ch==='sell'?'S':ch==='deliver'?'D':'A';
-    DATA[ch].types.forEach(t=>{
-      addLog('type', t.id, '新增', [
-        {field:'组织类型key', from:'—', to:t.key||'—'},
-        {field:'组织类型名称', from:'—', to:t.name},
-        {field:'编码前缀', from:'—', to:(t.codePrefix||'—')+suffix},
-        {field:'排序值 rank', from:'—', to:t.rank.toFixed(2)},
-      ], t.updatedAt, t.updatedBy);
-    });
-    DATA[ch].chains.forEach(c=>{
-      const granText = Object.keys(c.gran||{}).map(n=>`${n}（${granName(c.gran[n])}）`).join('、') || '—';
-      addLog('chain', c.id, '新增', [
-        {field:'组织类型（链路）', from:'—', to:c.combo.join(' → ')},
-        {field:'划分粒度', from:'—', to:granText},
-        {field:'适用国家/地区', from:'—', to:c.countries.join('、')||'—'},
-      ], c.updatedAt, c.updatedBy);
-    });
+    DATA[ch].types.forEach(t=>{ addLog('type', t.id, [`新建组织类型 【${t.id}-${t.name}】`], t.updatedAt, t.updatedBy); });
+    DATA[ch].chains.forEach(c=>{ addLog('chain', c.id, [`新建关系链 【${c.id}】`], c.updatedAt, c.updatedBy); });
   });
 }
 
