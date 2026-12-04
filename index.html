@@ -1182,10 +1182,14 @@ function seedLogs(){
     DATA[ch].types.forEach((t, ti)=>{
       push('type', t.id, [
         [`新建组织类型 【${t.id}-${t.name}】`],
-        [logLine('组织类型key', `${t.key||'—'}_v1`, t.key||'—')],
-        [logLine('组织类型名称', `${t.name}（试运行）`, t.name)],
+        [ // 一次操作修改多个字段：同一单元格换行展示
+          logLine('组织类型key', `${t.key||'—'}_v1`, t.key||'—'),
+          logLine('组织类型名称', `${t.name}（试运行）`, t.name),
+        ],
         [logLine('编码前缀', `${t.codePrefix||'—'}0`, `${t.codePrefix||'—'}${suffix}`)],
-        [logLine('排序值 rank', (t.rank-10).toFixed(2), t.rank.toFixed(2))],
+        [
+          logLine('排序值 rank', (t.rank-10).toFixed(2), t.rank.toFixed(2)),
+        ],
       ], t.updatedBy, t.updatedAt, ti+ci*3);
     });
     DATA[ch].chains.forEach((c, cj)=>{
@@ -1198,8 +1202,10 @@ function seedLogs(){
       push('chain', c.id, [
         [`新建关系链 【${c.id}】`],
         [`- 移除适用国家 【${extra}】`],
-        [logLine('组织类型（链路）', comboOld, c.combo.join(' → '))],
-        [logLine(`划分粒度-${g0}`, GRAN[gi===0?1:gi-1], granName(gi))],
+        [ // 一次操作修改多个字段：同一单元格换行展示
+          logLine('组织类型（链路）', comboOld, c.combo.join(' → ')),
+          logLine(`划分粒度-${g0}`, GRAN[gi===0?1:gi-1], granName(gi)),
+        ],
         [logLine('适用国家/地区', csFrom, c.countries.join('、')||'—')],
       ], c.updatedBy, c.updatedAt, cj+ci*3);
     });
