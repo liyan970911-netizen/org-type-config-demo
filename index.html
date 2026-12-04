@@ -228,6 +228,12 @@
   .form-hint.err{color:var(--red);}
   .input.full, .select.full{width:100%;}
 
+  /* ===== 层级单选 ===== */
+  .level-opts{display:flex; gap:24px; align-items:center;}
+  .level-opt{display:inline-flex; align-items:center; gap:6px; font-size:14px; cursor:pointer;}
+  .level-opts.disabled{opacity:.55;}
+  .level-opts.disabled .level-opt{cursor:not-allowed;}
+
   /* ===== 多选面板 ===== */
   .pick-panel{
     border:1px solid var(--border); border-radius:var(--radius-s); max-height:220px; overflow-y:auto;
@@ -511,6 +517,14 @@
         <input class="input full" id="typeRank" type="number" step="10" placeholder="数字输入框，推荐步长10（10、20、30）">
         <div class="form-hint" id="typeRankHint">最多两位小数；推荐 10/20/30… 预留间隙便于后续插入层级</div>
       </div>
+      <div class="form-row">
+        <div class="form-label"><span class="req">*</span>层级</div>
+        <div class="level-opts" id="typeLevelOpts">
+          <label class="level-opt"><input type="radio" name="typeLevel" value="above"> 高于国家层级</label>
+          <label class="level-opt"><input type="radio" name="typeLevel" value="below"> 国家层级以下（包含国家层级）</label>
+        </div>
+        <div class="form-hint" id="typeLevelHint">未被任何关系链引用时可编辑；被引用后不可编辑</div>
+      </div>
     </div>
     <div class="modal-foot">
       <button class="btn" onclick="closeModal('typeModal')">取消</button>
@@ -694,6 +708,8 @@ function closeModal(id){ $(id).classList.remove('open'); }
 function openModal(id){ $(id).classList.add('open'); }
 function typeOf(name){ return DATA[curCh].types.find(t=>t.name===name); }
 function typeLabel(name){ const t = typeOf(name); return t ? `【${t.id}-${t.name}】` : `【${name}】`; }
+const LEVELS = {above:'高于国家层级', below:'国家层级以下（包含国家层级）'};
+Object.keys(DATA).forEach(ch=>DATA[ch].types.forEach(t=>{ if(!t.level) t.level = t.rank<=20 ? 'above' : 'below'; }));
 function granName(i){ return GRAN[i]; }
 function comboText(names, ch){ const list = DATA[ch||curCh].types; return names.map(n=>{ const t = list.find(x=>x.name===n); return t ? `${t.id}-${n}` : n; }).join(' → '); }
 
@@ -797,9 +813,19 @@ function openTypeModal(id){
     const v = parseFloat(this.value);
     if(!isNaN(v) && this.value.trim()!=='') this.value = v.toFixed(2);
   };
+  const levelVal = t ? (t.level||'below') : '';
+  document.querySelectorAll('input[name="typeLevel"]').forEach(r=>{
+    r.checked = (r.value===levelVal);
+    r.disabled = !!used;
+  });
+  $('typeLevelOpts').classList.toggle('disabled', !!used);
+  $('typeLevelHint').className = used ? 'form-hint err' : 'form-hint';
+  $('typeLevelHint').textContent = used
+    ? `该类型已被 ${used} 条关系链引用，层级不可编辑`
+    : '未被任何关系链引用时可编辑；被引用后不可编辑';
   $('typeRankHint').className = used ? 'form-hint err' : 'form-hint';
   $('typeRankHint').textContent = used
-    ? `该类型已被 ${used} 条关系链引用，排序值、key、编码前缀不可修改，仅名称可修改`
+    ? `该类型已被 ${used} 条关系链引用，排序值、key、编码前缀、层级不可修改，仅名称可修改`
     : '最多两位小数，小数点前最多3位数字；推荐 10/20/30… 预留间隙便于后续插入层级';
   $('typeNameHint').className = 'form-hint';
   $('typeNameHint').textContent = '最多20个字符';
@@ -815,6 +841,7 @@ function saveType(){
   const name = $('typeName').value.trim();
   const prefix = $('typePrefix').value.trim();
   const rankRaw = $('typeRank').value.trim();
+  const levelEl = document.querySelector('input[name="typeLevel"]:checked');
   if(!key){ $('typeKeyHint').className='form-hint err'; $('typeKeyHint').textContent='请输入组织类型key'; return; }
   if(key.length>20){ $('typeKeyHint').className='form-hint err'; $('typeKeyHint').textContent='key最多20个字符'; return; }
   if(!name){ $('typeNameHint').className='form-hint err'; $('typeNameHint').textContent='请输入组织类型名称'; return; }
@@ -830,12 +857,16 @@ function saveType(){
   if(dup){ $('typeNameHint').className='form-hint err'; $('typeNameHint').textContent='当前渠道已存在同名组织类型'; return; }
   const dupKey = DATA[curCh].types.find(x=>x.key===key && x.id!==editTypeId);
   if(dupKey){ $('typeKeyHint').className='form-hint err'; $('typeKeyHint').textContent='当前渠道已存在相同key'; return; }
+  if(!levelEl){ $('typeLevelHint').className='form-hint err'; $('typeLevelHint').textContent='请选择层级'; return; }
+  const level = levelEl.value;
 
   const now = new Date().toLocaleString('zh-CN',{hour12:false}).replace(/\//g,'-');
   const updater = '李艳（liyan66）';
   if(editTypeId){
     const t = DATA[curCh].types.find(x=>x.id===editTypeId);
-    const before = {key:t.key||'', name:t.name, codePrefix:t.codePrefix||'', rank:t.rank};
+    const before = {key:t.key||'', name:t.name, codePrefix:t.codePrefix||'', rank:t.rank, level:t.level};
+    const usedBefore = usedChainsCount(t.name);
+    if(!usedBefore) t.level = level;
     t.name = name;
     t.key = key;
     t.codePrefix = prefix;
@@ -847,11 +878,12 @@ function saveType(){
     if(before.name!==t.name) lines.push(logLine('组织类型名称', before.name, t.name));
     if(before.codePrefix!==t.codePrefix) lines.push(logLine('编码前缀', before.codePrefix||'—', t.codePrefix||'—'));
     if(before.rank!==t.rank) lines.push(logLine('排序值 rank', before.rank.toFixed(2), t.rank.toFixed(2)));
+    if(before.level!==t.level) lines.push(logLine('层级', LEVELS[before.level]||'—', LEVELS[t.level]||'—'));
     if(lines.length) addLog('type', t.id, lines);
     toast('已保存（demo：修改即时生效）');
   }else{
     const newId = String(Math.max(...DATA[curCh].types.map(x=>Number(x.id)))+1);
-    DATA[curCh].types.push({id:newId, key, name, codePrefix:prefix, rank, countries:[], updatedBy:updater, updatedAt:now});
+    DATA[curCh].types.push({id:newId, key, name, codePrefix:prefix, rank, level, countries:[], updatedBy:updater, updatedAt:now});
     addLog('type', newId, [`新建组织类型 【${newId}-${name}】`]);
     toast(`已新增组织类型【${newId}-${name}】，已自动新增对应岗位类型`);
   }
@@ -1233,6 +1265,7 @@ function seedLogs(){
         [logLine('编码前缀', `${t.codePrefix||'—'}0`, `${t.codePrefix||'—'}${suffix}`)],
         [
           logLine('排序值 rank', (t.rank-10).toFixed(2), t.rank.toFixed(2)),
+          logLine('层级', LEVELS[t.level==='above'?'below':'above'], LEVELS[t.level]),
         ],
       ], t.updatedBy, t.updatedAt, ti+ci*3);
     });
