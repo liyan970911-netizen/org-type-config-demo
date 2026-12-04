@@ -654,6 +654,7 @@ function openModal(id){ $(id).classList.add('open'); }
 function typeOf(name){ return DATA[curCh].types.find(t=>t.name===name); }
 function typeLabel(name){ const t = typeOf(name); return t ? `【${t.id}-${t.name}】` : `【${name}】`; }
 function granName(i){ return GRAN[i]; }
+function comboText(names, ch){ const list = DATA[ch||curCh].types; return names.map(n=>{ const t = list.find(x=>x.name===n); return t ? `${t.id}-${n}` : n; }).join(' → '); }
 
 /* ================= Tab 切换 ================= */
 document.querySelectorAll('.channel-tab').forEach(el=>{
@@ -1088,8 +1089,8 @@ function saveChain(){
     c.updatedBy = updater;
     c.updatedAt = now;
     const lines = [];
-    const comboBefore = before.combo.join(' → ');
-    const comboAfter = combo.join(' → ');
+    const comboBefore = comboText(before.combo);
+    const comboAfter = comboText(combo);
     if(comboBefore!==comboAfter) lines.push(logLine('组织类型（链路）', comboBefore||'—', comboAfter||'—'));
     const granNames = new Set([...Object.keys(before.gran), ...Object.keys(grans)]);
     granNames.forEach(n=>{
@@ -1193,7 +1194,7 @@ function seedLogs(){
       ], t.updatedBy, t.updatedAt, ti+ci*3);
     });
     DATA[ch].chains.forEach((c, cj)=>{
-      const comboOld = c.combo.slice(0,-1).join(' → ') || '—';
+      const comboOld = c.combo.length>1 ? comboText(c.combo.slice(0,-1), ch) : '—';
       const gKeys = Object.keys(c.gran||{});
       const g0 = gKeys[0] || c.combo[0];
       const gi = (c.gran||{})[g0] ?? 0;
@@ -1203,7 +1204,7 @@ function seedLogs(){
         [`新建关系链 【${c.id}】`],
         [`- 移除适用国家 【${extra}】`],
         [ // 一次操作修改多个字段：同一单元格换行展示
-          logLine('组织类型（链路）', comboOld, c.combo.join(' → ')),
+          logLine('组织类型（链路）', comboOld, comboText(c.combo, ch)),
           logLine(`划分粒度-${g0}`, GRAN[gi===0?1:gi-1], granName(gi)),
         ],
         [logLine('适用国家/地区', csFrom, c.countries.join('、')||'—')],
