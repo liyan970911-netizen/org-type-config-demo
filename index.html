@@ -341,7 +341,6 @@
               <th style="width:130px">组织类型名称</th>
               <th style="width:90px">编码前缀</th>
               <th style="width:90px" class="sortable" onclick="toggleSort('rank')">排序值 rank <span id="sortArrow">↑</span></th>
-              <th style="width:140px">使用该类型的关系链数量</th>
               <th>涉及国家</th>
               <th style="width:120px">最后更新人</th>
               <th style="width:150px" class="sortable" onclick="toggleSort('time')">最后更新时间 <span id="sortArrowTime"></span></th>
@@ -716,7 +715,6 @@ function renderTypes(){
       }
     })
     .map(t=>{
-      const used = usedChainsCount(t.name);
       const cs = t.countries;
       const csText = cs.length ? `（${cs.length}）<span class="cell-ellipsis" title="${cs.join('、')}">${cs.join('、')}</span>` : '<span style="color:var(--text-3)">（0）—</span>';
       const suffix = curCh==='sell'?'S':curCh==='deliver'?'D':'A';
@@ -727,14 +725,13 @@ function renderTypes(){
         <td><b>${t.name}</b></td>
         <td class="num">${prefixText}</td>
         <td class="num">${t.rank.toFixed(2)}</td>
-        <td>${used ? `<span class="badge badge-blue">${used} 条</span>` : '<span class="badge badge-gray">未被引用</span>'}</td>
         <td>${csText}</td>
         <td>${t.updatedBy||'—'}</td>
         <td class="muted nowrap" style="font-size:12px">${t.updatedAt||'—'}</td>
         <td class="nowrap"><button class="btn-link" onclick="openTypeModal('${t.id}')">编辑</button><button class="btn-link" onclick="openLogModal('type','${t.id}')">日志</button></td>
       </tr>`;
     }).join('');
-  $('typeTbody').innerHTML = rows || '<tr><td colspan="10" style="text-align:center;color:var(--text-3);padding:32px">暂无数据</td></tr>';
+  $('typeTbody').innerHTML = rows || '<tr><td colspan="9" style="text-align:center;color:var(--text-3);padding:32px">暂无数据</td></tr>';
 }
 
 function openTypeModal(id){
