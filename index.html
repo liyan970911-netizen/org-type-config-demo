@@ -298,24 +298,6 @@
     padding:12px 14px; color:var(--text-1); font-size:13px; line-height:21px;
   }
 
-  /* ===== 场景说明卡片 ===== */
-  .scene-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:16px;}
-  .scene-card{
-    background:var(--bg-card); border:1px solid var(--border-light); border-radius:var(--radius);
-    padding:20px;
-  }
-  .scene-card .scene-tag{margin-bottom:10px;}
-  .scene-card h3{font-size:15px; margin-bottom:10px;}
-  .scene-card .step{display:flex; gap:8px; margin-bottom:8px; font-size:13px; color:var(--text-2); line-height:20px;}
-  .scene-card .step .no{
-    flex-shrink:0; width:18px; height:18px; border-radius:50%; background:var(--hi-blue-light);
-    color:var(--hi-blue); font-size:11px; display:flex; align-items:center; justify-content:center; margin-top:1px;
-  }
-  .scene-note{
-    margin-top:14px; background:var(--bg-header); border-radius:var(--radius-s); padding:16px 20px;
-    font-size:13px; color:var(--text-2); line-height:22px;
-  }
-
   /* ===== Toast ===== */
   .toast{
     position:fixed; top:72px; left:50%; transform:translateX(-50%) translateY(-12px);
@@ -340,7 +322,6 @@
 <nav class="page-bar" id="pageBar">
   <div class="page-tab active" data-page="type">组织类型管理</div>
   <div class="page-tab" data-page="chain">组织关系链管理</div>
-  <div class="page-tab" data-page="scene">场景说明</div>
 </nav>
 
 <!-- ============ 渠道 Tab（二级：渠道） ============ -->
@@ -446,39 +427,6 @@
           <tbody id="chainTbody"></tbody>
         </table>
       </div>
-    </div>
-  </section>
-
-  <!-- ================= 场景说明 ================= -->
-  <section class="section" id="sec-scene">
-    <div class="scene-grid">
-      <div class="scene-card">
-        <span class="badge badge-blue scene-tag">场景 1</span>
-        <h3>某国家需要新增中间层级</h3>
-        <div class="step"><span class="no">1</span><span>新建包含该层级的全新关系链</span></div>
-        <div class="step"><span class="no">2</span><span>将目标国家从旧链路迁移至新链路</span></div>
-        <div class="step"><span class="no">3</span><span>系统按同类型ID自动匹配层级、生成新增层级节点，下级节点自动挂载</span></div>
-        <div class="step"><span class="no">4</span><span>人员&amp;数据：组织节点ID不变；新增层级的人员由运营手动添加</span></div>
-      </div>
-      <div class="scene-card">
-        <span class="badge badge-orange scene-tag">场景 2</span>
-        <h3>换绑到更短链路（旧链路存在独有层级）</h3>
-        <div class="step"><span class="no">1</span><span>新建更短的全新关系链</span></div>
-        <div class="step"><span class="no">2</span><span>将目标国家迁移至新链路，按同类型ID自动映射层级</span></div>
-        <div class="step"><span class="no">3</span><span>匹配失败的存量节点自动置为无效</span></div>
-        <div class="step"><span class="no">4</span><span>弹窗提前告知：缺少的类型、将停用的组织节点清单</span></div>
-      </div>
-      <div class="scene-card">
-        <span class="badge badge-green scene-tag">场景 3</span>
-        <h3>链路划分粒度变更</h3>
-        <div class="step"><span class="no">1</span><span>直接变更原链路上组织类型的划分粒度（只允许由大变小）</span></div>
-        <div class="step"><span class="no">2</span><span>真实组织节点的组织归属从旧粒度自动匹配到新粒度</span></div>
-        <div class="step"><span class="no">3</span><span>示例：大区粒度一级地址→二级地址，大区A归属由【河南省】自动拓展为【郑州市、开封市、洛阳市…】</span></div>
-      </div>
-    </div>
-    <div class="scene-note">
-      <b>通用约定：</b>关系链默认包含 全球总部 → 渠道总部（销售/交付/服务总部），门店为必选层级；链路最后一级不一定是门店（可能存在排序值高于门店的类型，如门店小组）；链路内层级必须排序值升序，禁止颠倒、禁止同排序值类型同链（同排序值自动置灰）；
-      一个国家在同一渠道内仅归属一条关系链；门店类型、全球总部、销售/交付/服务总部等通用节点下不校验组织数据。
     </div>
   </section>
 
@@ -736,8 +684,7 @@ document.querySelectorAll('.page-tab').forEach(el=>{
     el.classList.add('active');
     document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));
     $('sec-' + el.dataset.page).classList.add('active');
-    // 场景说明为通用约定，不区分渠道，隐藏渠道切换
-    $('channelBar').style.display = el.dataset.page==='scene' ? 'none' : '';
+    $('channelBar').style.display = '';
     if(el.dataset.page==='type') renderTypes();
     if(el.dataset.page==='chain'){ renderChains(); fillChainSearchOptions(); }
   };
