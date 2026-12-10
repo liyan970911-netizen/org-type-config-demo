@@ -774,12 +774,10 @@ function openTypeModal(id){
   $('typeLevelOpts').classList.toggle('disabled', !!used);
   $('typeLevelHint').className = used ? 'form-hint err' : 'form-hint';
   $('typeLevelHint').textContent = used
-    ? `该类型已被 ${used} 条关系链引用，层级不可编辑`
-    : '未被任何关系链引用时可编辑；被引用后不可编辑';
-  $('typeRankHint').className = used ? 'form-hint err' : 'form-hint';
-  $('typeRankHint').textContent = used
     ? `该类型已被 ${used} 条关系链引用，排序值、key、编码前缀、层级不可修改，仅名称可修改`
-    : '最多两位小数，小数点前最多3位数字；推荐 10/20/30… 预留间隙便于后续插入层级';
+    : '未被任何关系链引用时可编辑；被引用后不可编辑';
+  $('typeRankHint').className = 'form-hint';
+  $('typeRankHint').textContent = '最多两位小数，小数点前最多3位数字；推荐 10/20/30… 预留间隙便于后续插入层级';
   $('typeNameHint').className = 'form-hint';
   $('typeNameHint').textContent = '最多20个字符';
   $('typeKeyHint').className = 'form-hint';
