@@ -1272,16 +1272,13 @@ function computeImpact(){
     const {summary} = diffTypes(before, after);
     impacts.push({country, before, after, reason, summary: summary.join('；')});
   };
-  // ① 国家迁移至本链路，且原链路下已有存量组织数据
+  // ① 国家迁移至本链路：组织树整体切换，均视为影响原有组织数据（含无启用节点的存量国家）
   DATA[curCh].chains.forEach(c=>{
     if(chain && c.id===chain.id) return;
     c.countries.forEach(country=>{
       if(!picked.includes(country)) return;
-      const nodeInfo = c.activeNodes && c.activeNodes[country];
-      if(nodeInfo && nodeInfo.count>0){
-        addImpact(country, {chainId:c.id, combo:[...c.combo], gran:{...c.gran}},
-          {chainId: editChainId || '（新建链路）', combo, gran:grans}, '链路迁移');
-      }
+      addImpact(country, {chainId:c.id, combo:[...c.combo], gran:{...c.gran}},
+        {chainId: editChainId || '（新建链路）', combo, gran:grans}, '链路迁移');
     });
   });
   if(chain && chain.countries.length){
