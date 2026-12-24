@@ -298,6 +298,35 @@
     padding:12px 14px; color:var(--text-1); font-size:13px; line-height:21px;
   }
 
+  /* ===== 组织数据影响确认（弹窗 + 二次确认新页面） ===== */
+  .impact-page{position:fixed; inset:0; background:var(--bg-page); z-index:800; display:none; flex-direction:column;}
+  .impact-page.open{display:flex;}
+  .impact-head{height:56px; background:var(--bg-card); border-bottom:1px solid var(--border-light); display:flex; align-items:center; gap:14px; padding:0 24px; flex:none;}
+  .impact-head h2{font-size:17px; font-weight:600;}
+  .impact-body{flex:1; overflow:auto; padding:16px 24px 88px;}
+  .impact-foot{position:fixed; left:0; right:0; bottom:0; background:var(--bg-card); border-top:1px solid var(--border-light); padding:12px 24px; display:flex; align-items:center; gap:10px; z-index:810;}
+  .impact-foot .impact-tip{margin-right:auto; color:var(--text-3); font-size:12px;}
+  .impact-chip{display:inline-flex; align-items:center; gap:6px; padding:3px 12px; border-radius:14px; background:var(--orange-light); color:var(--orange-deep); font-size:12px; margin:0 8px 8px 0;}
+  .country-impact{margin-bottom:16px;}
+  .trees{display:flex; gap:16px; padding:16px 20px;}
+  .tree-col{flex:1; min-width:0; border:1px solid var(--border-light); border-radius:var(--radius); overflow:hidden;}
+  .tree-title{background:var(--bg-header); padding:8px 12px; font-size:13px; font-weight:600; border-bottom:1px solid var(--border-light);}
+  .tree-body{padding:8px 0; max-height:440px; overflow:auto;}
+  .trow{display:flex; align-items:center; gap:8px; padding:3px 8px 3px 0; white-space:nowrap; border-radius:var(--radius-s);}
+  .trow:hover{background:var(--bg-hover);}
+  .tarrow{width:18px; flex:none; text-align:center; cursor:pointer; color:var(--text-3); font-size:11px; user-select:none; transition:transform .15s;}
+  .tarrow.open{transform:rotate(90deg);}
+  .tcode{font-size:13px;}
+  .ttag{display:inline-flex; align-items:center; height:20px; padding:0 8px; border-radius:var(--radius-s); font-size:11px; flex:none;}
+  .tag-blue{background:var(--hi-blue-light); color:var(--hi-blue-deep);}
+  .tag-gray{background:var(--bg-hover); color:var(--text-2);}
+  .tag-green{background:var(--green-light); color:var(--green);}
+  .tchanged{background:var(--orange-light);}
+  .tchanged .tcode{color:var(--orange-deep); font-weight:600;}
+  .tbadge{display:inline-flex; align-items:center; height:18px; padding:0 6px; border-radius:var(--radius-s); font-size:11px; background:var(--orange); color:#fff; flex:none;}
+  .tree-legend{display:flex; gap:20px; padding:0 20px 16px; color:var(--text-3); font-size:12px; align-items:center;}
+  .legend-box{width:14px; height:14px; border-radius:2px; background:var(--orange-light); border:1px solid var(--orange); display:inline-block; vertical-align:-2px; margin-right:4px;}
+
   /* ===== Toast ===== */
   .toast{
     position:fixed; top:72px; left:50%; transform:translateX(-50%) translateY(-12px);
@@ -572,6 +601,27 @@
   </div>
 </div>
 
+<!-- ============ 弹窗：组织数据影响提示（最终保存二次确认入口） ============ -->
+<div class="modal-mask" id="impactModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>组织数据影响提示</h3>
+      <button class="modal-close" onclick="closeModal('impactModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="warn-block">
+        <div class="warn-title">⚠️ 本次调整后对原有的组织数据有影响</div>
+        <div id="impactModalSummary"></div>
+      </div>
+      <div class="form-hint" style="margin-top:10px">请先前往新页面查看各国家调整前后的组织树结构，确认结构变化符合预期后，本次调整才会最终生效。</div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" onclick="closeModal('impactModal')">返回修改</button>
+      <button class="btn btn-primary" onclick="goImpactPage()">前往查看</button>
+    </div>
+  </div>
+</div>
+
 <!-- ============ 弹窗：操作日志 ============ -->
 <div class="modal-mask" id="logModal">
   <div class="modal wide">
@@ -583,6 +633,24 @@
     <div class="modal-foot">
       <button class="btn btn-primary" onclick="closeModal('logModal')">关闭</button>
     </div>
+  </div>
+</div>
+
+<!-- ============ 新页面：组织数据影响确认（二次确认页） ============ -->
+<div class="impact-page" id="impactPage">
+  <div class="impact-head">
+    <h2>组织数据影响确认</h2>
+    <span class="badge badge-orange">涉及 <b id="impactCountryCount" style="margin:0 3px">0</b> 个国家的组织数据调整</span>
+    <div style="margin-left:auto" class="form-hint">确认结构变化符合预期后，本次调整才会最终生效</div>
+  </div>
+  <div class="impact-body">
+    <div class="panel" id="impactCountryList" style="margin-bottom:16px"></div>
+    <div id="impactTrees"></div>
+  </div>
+  <div class="impact-foot">
+    <span class="impact-tip">仅展开发生变更的节点，未变更节点默认折叠（可点击 ▶ 手动展开）；变更节点已高亮标注，请逐个国家确认调整前后的组织树结构变化。</span>
+    <button class="btn" onclick="backFromImpact()">返回修改</button>
+    <button class="btn btn-primary" onclick="confirmImpactSave()">确认调整并最终生效</button>
   </div>
 </div>
 
@@ -903,7 +971,7 @@ function renderTypePickList(){
     const g = draftState.grans[t.name] ?? 0;
     const granCell = isStoreNode
       ? '<span style="width:130px;text-align:center;color:var(--text-3);font-size:12px">— 无需选择</span>'
-      : `<select class="select gran-select" onchange="setGran('${t.name}', this.value)" ${locked?'disabled':''}>
+      : `<select class="select gran-select" onchange="setGran('${t.name}', this.value)">
         ${GRAN.map((g0,i)=>`<option value="${i}" ${i===g?'selected':''} ${(locked && i<g)?'disabled':''}>${g0}${(locked && i<g)?'（不可变粗）':''}</option>`).join('')}
       </select>`;
     return `<div class="pick-row ${disabled?'disabled':''}">
@@ -1095,13 +1163,31 @@ function saveChain(){
       return;
     }
   }
+  // ===== 最终保存前：组织数据影响检测（二次确认） =====
+  const impacts = computeImpact();
+  if(impacts.length){
+    impactData = impacts;
+    $('impactModalSummary').innerHTML = `
+      <div style="margin:10px 0 4px">本次调整将影响以下 <b>${impacts.length}</b> 个国家的原有组织数据：</div>
+      <ol style="margin-left:20px">${impacts.map(x=>`<li>国家【${x.country}】：${x.summary}</li>`).join('')}</ol>`;
+    openModal('impactModal');
+    return;
+  }
+  doSaveChain();
+}
+
+function doSaveChain(){
+  const combo = getDraftCombo();
+  const grans = getDraftGrans();
   const picked = [...draftState.countries];
   const now = new Date().toLocaleString('zh-CN',{hour12:false}).replace(/\//g,'-');
   const updater = '李艳（liyan66）';
   if(editChainId){
     const c = DATA[curCh].chains.find(x=>x.id===editChainId);
     const before = {combo:[...c.combo], gran:{...c.gran}, countries:[...c.countries]};
-    if(!c.countries.length){ c.combo = combo; c.gran = grans; }
+    if(!c.countries.length){ c.combo = combo; }
+    c.gran = grans; // 划分粒度调整即时生效（已投入使用仅允许由大变小，弹窗内已校验）
+    migrateCountriesTo(c, picked);
     c.countries = picked;
     c.updatedBy = updater;
     c.updatedAt = now;
@@ -1121,11 +1207,217 @@ function saveChain(){
   }else{
     const prefix = {sell:'S', deliver:'D', service:'V'}[curCh];
     const newId = `CHAIN-${prefix}-00${DATA[curCh].chains.length+1}`;
-    DATA[curCh].chains.push({id:newId, combo, gran:grans, countries:picked, activeNodes:{}, updatedBy:updater, updatedAt:now});
+    const newChain = {id:newId, combo, gran:grans, countries:picked, activeNodes:{}, updatedBy:updater, updatedAt:now};
+    DATA[curCh].chains.push(newChain);
+    migrateCountriesTo(newChain, picked);
     addLog('chain', newId, [`新建关系链 【${newId}】`]);
     toast(`已新增关系链【${newId}】（demo）`);
   }
   closeModal('chainModal'); renderChains(); renderTypes(); fillChainSearchOptions();
+}
+
+/* ================= 组织数据影响检测 + 二次确认页 ================= */
+let impactData = [];
+
+// 国家迁移最终生效：从原绑定链路移除，存量组织节点归属同步迁移
+function migrateCountriesTo(target, countries){
+  countries.forEach(country=>{
+    DATA[curCh].chains.forEach(other=>{
+      if(other.id===target.id || !other.countries.includes(country)) return;
+      const ob = [...other.countries];
+      other.countries = other.countries.filter(x=>x!==country);
+      if(other.activeNodes && other.activeNodes[country]){
+        target.activeNodes = target.activeNodes || {};
+        target.activeNodes[country] = other.activeNodes[country];
+        delete other.activeNodes[country];
+      }
+      addLog('chain', other.id, [countryLine(ob, other.countries)]);
+    });
+  });
+}
+
+// 对比调整前后链路结构：变更节点标注（新增/移除/粒度变更/停用）
+function diffTypes(before, after){
+  const bm = new Map(), am = new Map(), summary = [];
+  if(before && after && before.chainId !== after.chainId) summary.push(`链路迁移：${before.chainId} → ${after.chainId}`);
+  const bList = before ? before.combo : [], aList = after ? after.combo : [];
+  if(!after){
+    bList.forEach(n=>bm.set(n,'停用'));
+    summary.push('移出链路：原有组织节点将停用');
+    return {bm, am, summary};
+  }
+  const names = new Set([...bList, ...aList]);
+  names.forEach(n=>{
+    const inB = bList.includes(n), inA = aList.includes(n);
+    const gb = before.gran[n], ga = after.gran[n];
+    if(inB && !inA){ bm.set(n,'移除'); summary.push(`层级移除：${typeLabel(n)}`); }
+    else if(!inB && inA){ am.set(n,'新增'); summary.push(`层级新增：${typeLabel(n)}`); }
+    else if((gb??null) !== (ga??null)){
+      bm.set(n,'粒度变更'); am.set(n,'粒度变更');
+      summary.push(`划分粒度调整：${typeLabel(n)} ${gb===undefined?'—':granName(gb)} → ${ga===undefined?'—':granName(ga)}`);
+    }
+  });
+  return {bm, am, summary};
+}
+
+// 判断本次调整是否影响原有组织数据，返回受影响国家列表
+function computeImpact(){
+  const combo = getDraftCombo();
+  const grans = getDraftGrans();
+  const picked = [...draftState.countries];
+  const chain = editChainId ? DATA[curCh].chains.find(x=>x.id===editChainId) : null;
+  const impacts = [];
+  const addImpact = (country, before, after, reason)=>{
+    if(impacts.some(x=>x.country===country)) return;
+    const {summary} = diffTypes(before, after);
+    impacts.push({country, before, after, reason, summary: summary.join('；')});
+  };
+  // ① 国家迁移至本链路，且原链路下已有存量组织数据
+  DATA[curCh].chains.forEach(c=>{
+    if(chain && c.id===chain.id) return;
+    c.countries.forEach(country=>{
+      if(!picked.includes(country)) return;
+      const nodeInfo = c.activeNodes && c.activeNodes[country];
+      if(nodeInfo && nodeInfo.count>0){
+        addImpact(country, {chainId:c.id, combo:[...c.combo], gran:{...c.gran}},
+          {chainId: editChainId || '（新建链路）', combo, gran:grans}, '链路迁移');
+      }
+    });
+  });
+  if(chain && chain.countries.length){
+    // ② 已投入使用的链路：划分粒度调整影响存量国家组织数据
+    const granKeys = new Set([...Object.keys(chain.gran), ...Object.keys(grans)]);
+    const granChanged = [...granKeys].some(k=>(grans[k]??null)!==(chain.gran[k]??null));
+    if(granChanged){
+      chain.countries.forEach(country=>{
+        if(!picked.includes(country)) return;
+        addImpact(country, {chainId:chain.id, combo:[...chain.combo], gran:{...chain.gran}},
+          {chainId:chain.id, combo:[...chain.combo], gran:grans}, '划分粒度调整');
+      });
+    }
+    // ③ 移出链路且已有存量组织数据（兜底，一般在移除时已拦截）
+    chain.countries.forEach(country=>{
+      if(picked.includes(country)) return;
+      const nodeInfo = chain.activeNodes && chain.activeNodes[country];
+      if(nodeInfo && nodeInfo.count>0){
+        addImpact(country, {chainId:chain.id, combo:[...chain.combo], gran:{...chain.gran}}, null, '移出链路');
+      }
+    });
+  }
+  return impacts;
+}
+
+// 生成某国家的完整组织树（全球总部 → 渠道总部 → 链路各层级 → 门店）
+function buildOrgTree(country, struct, changedMap){
+  const combo = [...struct.combo].sort((a,b)=>((typeOf(a)?.rank??0)-(typeOf(b)?.rank??0)));
+  const mkNode = (typeName, idx)=>{
+    const t = typeOf(typeName);
+    const isStore = typeName==='门店';
+    const code = (isStore ? 'MD' : ((t && t.codePrefix) ? t.codePrefix : 'ORG')) + String(idx).padStart(5,'0');
+    const name = isStore ? `${country}${idx===1?'旗舰店':'标准店'}` : `${typeName}${['一部','二部'][idx-1]||'三部'}`;
+    const gran = struct.gran[typeName];
+    return {
+      code, name,
+      tag: typeName + (!isStore && gran!==undefined ? `·${granName(gran)}` : ''),
+      tagCls: isStore ? 'tag-green' : 'tag-blue',
+      changed: changedMap.has(typeName),
+      badge: changedMap.get(typeName) || '',
+      children: [], _open:false
+    };
+  };
+  // 主干展开：每层第 1 个节点下挂下一层 2 个节点，第 2 个节点为旁支叶子（下级略）
+  const buildLevel = (i, idx)=>{
+    const node = mkNode(combo[i], idx);
+    if(i < combo.length-1 && idx===1) node.children = [buildLevel(i+1, 1), buildLevel(i+1, 2)];
+    return node;
+  };
+  const hqNode = {code:'002', name:DATA[curCh].hq, tag:'总部', tagCls:'tag-blue', changed:false, badge:'',
+    children: combo.length ? [buildLevel(0, 1), buildLevel(0, 2)] : [], _open:false};
+  const root = {code:'001', name:'全球总部', tag:'总部', tagCls:'tag-blue', changed:false, badge:'', children:[hqNode], _open:false};
+  markOpen(root);
+  return root;
+}
+
+// 默认仅展开变更节点所在路径，未变更节点默认折叠
+function markOpen(node){
+  let has = !!node.changed;
+  (node.children||[]).forEach(c=>{ if(markOpen(c)) has = true; });
+  node._open = has;
+  return has;
+}
+
+function renderTreeHtml(node, depth){
+  const kids = node.children || [];
+  const arrow = kids.length
+    ? `<span class="tarrow ${node._open?'open':''}" onclick="toggleTNode(this)">▶</span>`
+    : '<span class="tarrow"></span>';
+  return `<div class="tnode">
+    <div class="trow ${node.changed?'tchanged':''}" style="padding-left:${8+depth*18}px">
+      ${arrow}<span class="tcode">${node.code}-${node.name}</span>
+      <span class="ttag ${node.tagCls}">${node.tag}</span>
+      ${node.badge?`<span class="tbadge">${node.badge}</span>`:''}
+    </div>
+    <div class="tkids" style="display:${node._open?'block':'none'}">${kids.map(c=>renderTreeHtml(c, depth+1)).join('')}</div>
+  </div>`;
+}
+
+function toggleTNode(el){
+  const nodeEl = el.closest('.tnode');
+  const kids = nodeEl.querySelector(':scope > .tkids');
+  el.classList.toggle('open');
+  if(kids) kids.style.display = el.classList.contains('open') ? 'block' : 'none';
+}
+
+function goImpactPage(){
+  closeModal('impactModal');
+  renderImpactPage();
+  $('impactPage').classList.add('open');
+}
+
+function renderImpactPage(){
+  $('impactCountryCount').textContent = impactData.length;
+  $('impactCountryList').innerHTML = `
+    <div class="panel-head"><h2>本次调整涉及组织数据调整的国家/地区</h2><span class="sub">共 ${impactData.length} 个，请逐个国家确认调整前后的组织树结构变化</span></div>
+    <div class="panel-body">${impactData.map(x=>`<span class="impact-chip">${x.country}｜${x.summary}</span>`).join('')}</div>`;
+  $('impactTrees').innerHTML = impactData.map(x=>{
+    const {bm, am, summary} = diffTypes(x.before, x.after);
+    const beforeHtml = renderTreeHtml(buildOrgTree(x.country, x.before, bm), 0);
+    const afterHtml = x.after
+      ? renderTreeHtml(buildOrgTree(x.country, x.after, am), 0)
+      : `<div class="warn-block" style="margin:12px"><div class="warn-title">⚠️ 该国家将移出链路【${x.before.chainId}】</div><div class="form-hint" style="margin-top:6px">调整后不再归属本关系链，原有组织节点将全部停用。</div></div>`;
+    return `
+    <div class="panel country-impact">
+      <div class="panel-head">
+        <h2>${x.country}</h2>
+        <span class="badge badge-orange">${x.reason}</span>
+        <span class="sub">${summary.join('；') || '组织树结构同步调整'}</span>
+      </div>
+      <div class="trees">
+        <div class="tree-col">
+          <div class="tree-title">调整前组织树（${x.before.chainId}）</div>
+          <div class="tree-body">${beforeHtml}</div>
+        </div>
+        <div class="tree-col">
+          <div class="tree-title">调整后组织树${x.after?`（${x.after.chainId}）`:''}</div>
+          <div class="tree-body">${afterHtml}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('') + `
+    <div class="tree-legend">
+      <span><span class="legend-box"></span>高亮节点 = 本次调整发生变更的节点（新增 / 移除 / 粒度变更 / 停用）</span>
+      <span>默认仅展开变更节点所在路径，未变更节点默认折叠</span>
+    </div>`;
+}
+
+function backFromImpact(){
+  $('impactPage').classList.remove('open'); // 返回关系链编辑弹窗，草稿保留
+}
+
+function confirmImpactSave(){
+  $('impactPage').classList.remove('open');
+  doSaveChain();
+  impactData = [];
 }
 
 /* ================= 编辑链路：移除国家 ================= */
