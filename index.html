@@ -321,9 +321,24 @@
   .tag-blue{background:var(--hi-blue-light); color:var(--hi-blue-deep);}
   .tag-gray{background:var(--bg-hover); color:var(--text-2);}
   .tag-green{background:var(--green-light); color:var(--green);}
-  .tchanged{background:var(--orange-light);}
-  .tchanged .tcode{color:var(--orange-deep); font-weight:600;}
-  .tbadge{display:inline-flex; align-items:center; height:18px; padding:0 6px; border-radius:var(--radius-s); font-size:11px; background:var(--orange); color:#fff; flex:none;}
+  .tchanged.t-add{background:var(--green-light);}
+  .tchanged.t-add .tcode{color:var(--green); font-weight:600;}
+  .tchanged.t-del{background:var(--red-light);}
+  .tchanged.t-del .tcode{color:var(--red); font-weight:600;}
+  .tchanged.t-chg{background:var(--hi-blue-light);}
+  .tchanged.t-chg .tcode{color:var(--hi-blue); font-weight:600;}
+  .tbadge{display:inline-flex; align-items:center; height:18px; padding:0 6px; border-radius:var(--radius-s); font-size:11px; color:#fff; flex:none;}
+  .tbadge.b-add{background:var(--green);}
+  .tbadge.b-del{background:var(--red);}
+  .tbadge.b-chg{background:var(--hi-blue);}
+  .legend-box.lb-add{background:var(--green-light); border-color:var(--green);}
+  .legend-box.lb-del{background:var(--red-light); border-color:var(--red);}
+  .legend-box.lb-chg{background:var(--hi-blue-light); border-color:var(--hi-blue);}
+  .sum-item{display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:var(--radius); font-size:13px; margin-right:12px;}
+  .sum-item b{font-size:16px;}
+  .sum-item.s-add{background:var(--green-light); color:var(--green);}
+  .sum-item.s-del{background:var(--red-light); color:var(--red);}
+  .sum-item.s-chg{background:var(--hi-blue-light); color:var(--hi-blue-deep);}
   .tree-legend{display:flex; gap:20px; padding:0 20px 16px; color:var(--text-3); font-size:12px; align-items:center;}
   .legend-box{width:14px; height:14px; border-radius:2px; background:var(--orange-light); border:1px solid var(--orange); display:inline-block; vertical-align:-2px; margin-right:4px;}
 
@@ -645,6 +660,7 @@
   </div>
   <div class="impact-body">
     <div class="panel" id="impactCountryList" style="margin-bottom:16px"></div>
+    <div class="panel" id="impactSummary" style="margin-bottom:16px"></div>
     <div id="impactTrees"></div>
   </div>
   <div class="impact-foot">
@@ -1313,12 +1329,14 @@ function buildOrgTree(country, struct, changedMap){
     const code = (isStore ? 'MD' : ((t && t.codePrefix) ? t.codePrefix : 'ORG')) + String(idx).padStart(5,'0');
     const name = isStore ? `${country}${idx===1?'旗舰店':'标准店'}` : `${typeName}${['一部','二部'][idx-1]||'三部'}`;
     const gran = struct.gran[typeName];
+    const badge = changedMap.get(typeName) || '';
     return {
       code, name,
       tag: typeName + (!isStore && gran!==undefined ? `·${granName(gran)}` : ''),
       tagCls: isStore ? 'tag-green' : 'tag-blue',
       changed: changedMap.has(typeName),
-      badge: changedMap.get(typeName) || '',
+      badge,
+      kind: badge==='新增' ? 'add' : (badge==='粒度变更' ? 'chg' : (badge ? 'del' : '')),
       children: [], _open:false
     };
   };
@@ -1343,16 +1361,21 @@ function markOpen(node){
   return has;
 }
 
+function walkNodes(node, fn){
+  fn(node);
+  (node.children||[]).forEach(c=>walkNodes(c, fn));
+}
+
 function renderTreeHtml(node, depth){
   const kids = node.children || [];
   const arrow = kids.length
     ? `<span class="tarrow ${node._open?'open':''}" onclick="toggleTNode(this)">▶</span>`
     : '<span class="tarrow"></span>';
   return `<div class="tnode">
-    <div class="trow ${node.changed?'tchanged':''}" style="padding-left:${8+depth*18}px">
+    <div class="trow ${node.changed?('tchanged t-'+node.kind):''}" style="padding-left:${8+depth*18}px">
       ${arrow}<span class="tcode">${node.code}-${node.name}</span>
       <span class="ttag ${node.tagCls}">${node.tag}</span>
-      ${node.badge?`<span class="tbadge">${node.badge}</span>`:''}
+      ${node.badge?`<span class="tbadge b-${node.kind}">${node.badge}</span>`:''}
     </div>
     <div class="tkids" style="display:${node._open?'block':'none'}">${kids.map(c=>renderTreeHtml(c, depth+1)).join('')}</div>
   </div>`;
@@ -1376,11 +1399,17 @@ function renderImpactPage(){
   $('impactCountryList').innerHTML = `
     <div class="panel-head"><h2>本次调整涉及组织数据调整的国家/地区</h2><span class="sub">共 ${impactData.length} 个，请逐个国家确认调整前后的组织树结构变化</span></div>
     <div class="panel-body">${impactData.map(x=>`<span class="impact-chip">${x.country}｜${x.summary}</span>`).join('')}</div>`;
-  $('impactTrees').innerHTML = impactData.map(x=>{
+  const stats = {add:0, del:0, chg:0};
+  const panelsHtml = impactData.map(x=>{
     const {bm, am, summary} = diffTypes(x.before, x.after);
-    const beforeHtml = renderTreeHtml(buildOrgTree(x.country, x.before, bm), 0);
-    const afterHtml = x.after
-      ? renderTreeHtml(buildOrgTree(x.country, x.after, am), 0)
+    const beforeTree = buildOrgTree(x.country, x.before, bm);
+    const afterTree = x.after ? buildOrgTree(x.country, x.after, am) : null;
+    // 汇总受影响组织节点数：删除/停用/变更从调整前树统计，新增从调整后树统计（避免双计）
+    walkNodes(beforeTree, n=>{ if(n.badge==='移除'||n.badge==='停用') stats.del++; else if(n.badge==='粒度变更') stats.chg++; });
+    if(afterTree) walkNodes(afterTree, n=>{ if(n.badge==='新增') stats.add++; });
+    const beforeHtml = renderTreeHtml(beforeTree, 0);
+    const afterHtml = afterTree
+      ? renderTreeHtml(afterTree, 0)
       : `<div class="warn-block" style="margin:12px"><div class="warn-title">⚠️ 该国家将移出链路【${x.before.chainId}】</div><div class="form-hint" style="margin-top:6px">调整后不再归属本关系链，原有组织节点将全部停用。</div></div>`;
     return `
     <div class="panel country-impact">
@@ -1400,9 +1429,19 @@ function renderImpactPage(){
         </div>
       </div>
     </div>`;
-  }).join('') + `
+  }).join('');
+  $('impactSummary').innerHTML = `
+    <div class="panel-head"><h2>本次调整汇总</h2><span class="sub">按受影响组织节点统计（与下方高亮节点一致）</span></div>
+    <div class="panel-body">
+      <span class="sum-item s-add">新增涉及 <b>${stats.add}</b> 个组织节点</span>
+      <span class="sum-item s-del">删除涉及 <b>${stats.del}</b> 个组织节点</span>
+      <span class="sum-item s-chg">变更涉及 <b>${stats.chg}</b> 个组织节点</span>
+    </div>`;
+  $('impactTrees').innerHTML = panelsHtml + `
     <div class="tree-legend">
-      <span><span class="legend-box"></span>高亮节点 = 本次调整发生变更的节点（新增 / 移除 / 粒度变更 / 停用）</span>
+      <span><span class="legend-box lb-add"></span>新增节点（绿）</span>
+      <span><span class="legend-box lb-del"></span>删除 / 停用节点（红）</span>
+      <span><span class="legend-box lb-chg"></span>变更节点（蓝）</span>
       <span>默认仅展开变更节点所在路径，未变更节点默认折叠</span>
     </div>`;
 }
