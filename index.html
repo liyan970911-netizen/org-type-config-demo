@@ -299,6 +299,15 @@
   }
 
   /* ===== 组织数据影响确认（弹窗 + 二次确认新页面） ===== */
+.badge-blue { background:#e8f1ff; color:#2b6cf0; }
+.btn-mini { padding:4px 10px; font-size:12px; }
+.calc-loading { display:flex; align-items:center; gap:14px; justify-content:center; padding:38px 24px; color:#667085; font-size:13px; line-height:1.8; }
+.spinner { width:22px; height:22px; flex:none; border:3px solid #d6e4ff; border-top-color:#2b6cf0; border-radius:50%; animation:calcspin .9s linear infinite; }
+@keyframes calcspin { to { transform:rotate(360deg); } }
+.impact-pager { display:flex; align-items:center; gap:6px; justify-content:flex-end; margin-top:12px; font-size:12px; color:#667085; }
+.pg-btn { min-width:28px; height:28px; padding:0 8px; border:1px solid #d0d5dd; background:#fff; border-radius:6px; cursor:pointer; font-size:12px; }
+.pg-btn.cur { background:#2b6cf0; color:#fff; border-color:#2b6cf0; }
+.pg-btn:disabled { opacity:.45; cursor:not-allowed; }
   .impact-page{position:fixed; inset:0; background:var(--bg-page); z-index:800; display:none; flex-direction:column;}
   .impact-page.open{display:flex;}
   .impact-head{height:56px; background:var(--bg-card); border-bottom:1px solid var(--border-light); display:flex; align-items:center; gap:14px; padding:0 24px; flex:none;}
@@ -656,16 +665,19 @@
   <div class="impact-head">
     <h2>组织数据影响确认</h2>
     <span class="badge badge-orange">涉及 <b id="impactCountryCount" style="margin:0 3px">0</b> 个国家的组织数据调整</span>
+    <span class="badge badge-blue" id="impactCalcBadge">⟳ 计算进度 0/0</span>
+    <button class="btn btn-mini" onclick="refreshImpactCalc()">⟳ 刷新</button>
     <div style="margin-left:auto" class="form-hint">确认结构变化符合预期后，本次调整才会最终生效</div>
   </div>
   <div class="impact-body">
     <div class="panel" id="impactSummary" style="margin-bottom:16px"></div>
     <div id="impactTrees"></div>
+    <div class="impact-pager" id="impactPager"></div>
   </div>
   <div class="impact-foot">
-    <span class="impact-tip">仅展开发生变更的节点，未变更节点默认折叠（可点击 ▶ 手动展开）；变更节点已高亮标注，请逐个国家确认调整前后的组织树结构变化。</span>
+    <span class="impact-tip">所有国家计算完成后方可提交确认；仅展开发生变更的节点，未变更节点默认折叠（可点击 ▶ 手动展开）；变更节点已高亮标注，请逐个国家确认调整前后的组织树结构变化。</span>
     <button class="btn" onclick="backFromImpact()">返回修改</button>
-    <button class="btn btn-primary" onclick="confirmImpactSave()">确认调整并最终生效</button>
+    <button class="btn btn-primary" id="impactConfirmBtn" onclick="confirmImpactSave()" disabled>确认调整并最终生效</button>
   </div>
 </div>
 
@@ -1393,21 +1405,103 @@ function goImpactPage(){
   $('impactPage').classList.add('open');
 }
 
+/* ===== 二次确认页：国家组织树计算进度（模拟后端异步计算：5s 轮询 + 手动刷新） ===== */
+const IMPACT_PAGE_SIZE = 2; // 国家面板分页：每页展示国家数
+let impactPageNum = 1;
+let calcTimer = null, calcStart = 0, calcEta = {}, calcDone = {}, calcAllToasted = false;
+
 function renderImpactPage(){
   $('impactCountryCount').textContent = impactData.length;
+  // 模拟后端异步计算：逐个国家完成组织树变更计算（耗时数秒，进度前端轮询获取）
+  calcEta = {}; calcDone = {}; calcStart = Date.now(); impactPageNum = 1; calcAllToasted = false;
+  impactData.forEach((x,i)=>{ calcEta[x.country] = 2 + i*2; calcDone[x.country] = false; });
+  renderCalcUI._sig = null;
+  checkCalc();
+  clearInterval(calcTimer);
+  calcTimer = setInterval(checkCalc, 5000); // 前端 5s 轮询自动刷新
+}
+
+function refreshImpactCalc(){
+  checkCalc();
+  const done = impactData.filter(x=>calcDone[x.country]).length;
+  toast(impactData.length && done === impactData.length ? '计算已全部完成' : `已刷新计算进度（${done}/${impactData.length}）`);
+}
+
+function checkCalc(){
+  const elapsed = (Date.now() - calcStart) / 1000;
+  let changed = false;
+  impactData.forEach(x=>{
+    if(!calcDone[x.country] && elapsed >= calcEta[x.country]){ calcDone[x.country] = true; changed = true; }
+  });
+  renderCalcUI(changed);
+  if(impactData.length && impactData.every(x=>calcDone[x.country])){
+    clearInterval(calcTimer); calcTimer = null;
+    if(!calcAllToasted){ calcAllToasted = true; toast('所有国家组织树计算完成，可提交确认'); }
+  }
+}
+
+function gotoImpactPage(p){
+  const pages = Math.max(1, Math.ceil(impactData.length / IMPACT_PAGE_SIZE));
+  if(p<1 || p>pages) return;
+  impactPageNum = p;
+  renderCalcUI(true);
+}
+
+function renderCalcUI(force){
+  const total = impactData.length;
+  const done = impactData.filter(x=>calcDone[x.country]).length;
+  const allDone = total>0 && done===total;
+  $('impactCalcBadge').innerHTML = allDone
+    ? `✓ 计算完成 ${done}/${total}`
+    : `⟳ 计算进度 ${done}/${total} · 每 5 秒自动刷新`;
+  $('impactConfirmBtn').disabled = !allDone;
+  const sig = done + ':' + impactPageNum;
+  if(!force && renderCalcUI._sig === sig) return; // 无变化不重绘，保留树节点展开状态
+  renderCalcUI._sig = sig;
+  // 汇总：仅统计已计算完成的国家（与下方高亮节点一致）
   const stats = {add:0, del:0, chg:0};
-  const panelsHtml = impactData.map(x=>{
-    const {bm, am, summary} = diffTypes(x.before, x.after);
+  impactData.filter(x=>calcDone[x.country]).forEach(x=>{
+    const {bm, am} = diffTypes(x.before, x.after);
     const beforeTree = buildOrgTree(x.country, x.before, bm);
     const afterTree = x.after ? buildOrgTree(x.country, x.after, am) : null;
-    // 汇总受影响组织节点数：删除/停用/变更从调整前树统计，新增从调整后树统计（避免双计）
     walkNodes(beforeTree, n=>{ if(n.badge==='移除'||n.badge==='停用') stats.del++; else if(n.badge==='粒度变更') stats.chg++; });
     if(afterTree) walkNodes(afterTree, n=>{ if(n.badge==='新增') stats.add++; });
-    const beforeHtml = renderTreeHtml(beforeTree, 0);
-    const afterHtml = afterTree
-      ? renderTreeHtml(afterTree, 0)
-      : `<div class="warn-block" style="margin:12px"><div class="warn-title">⚠️ 该国家将移出链路【${x.before.chainId}】</div><div class="form-hint" style="margin-top:6px">调整后不再归属本关系链，原有组织节点将全部停用。</div></div>`;
-    return `
+  });
+  $('impactSummary').innerHTML = `
+    <div class="panel-head"><h2>本次调整汇总</h2><span class="sub">按受影响组织节点统计（与下方高亮节点一致）${allDone ? '' : ' · 仅统计已计算完成的国家'}</span></div>
+    <div class="panel-body">
+      <span class="sum-item s-add">新增涉及 <b>${stats.add}</b> 个组织节点</span>
+      <span class="sum-item s-del">删除涉及 <b>${stats.del}</b> 个组织节点</span>
+      <span class="sum-item s-chg">变更涉及 <b>${stats.chg}</b> 个组织节点</span>
+      ${allDone ? '' : `<span class="sum-item">⏳ 剩余 ${total - done} 个国家计算中…</span>`}
+    </div>`;
+  // 国家面板分页，防止国家过多页面过长
+  const pages = Math.max(1, Math.ceil(total / IMPACT_PAGE_SIZE));
+  if(impactPageNum > pages) impactPageNum = pages;
+  const pageItems = impactData.slice((impactPageNum-1)*IMPACT_PAGE_SIZE, impactPageNum*IMPACT_PAGE_SIZE);
+  $('impactTrees').innerHTML = pageItems.map(x=> calcDone[x.country] ? renderCountryImpactPanel(x) : renderCalcLoadingPanel(x)).join('') + `
+    <div class="tree-legend">
+      <span><span class="legend-box lb-add"></span>新增节点（绿）</span>
+      <span><span class="legend-box lb-del"></span>删除 / 停用节点（红）</span>
+      <span><span class="legend-box lb-chg"></span>变更节点（蓝）</span>
+      <span>默认仅展开变更节点所在路径，未变更节点默认折叠</span>
+    </div>`;
+  $('impactPager').innerHTML = total > IMPACT_PAGE_SIZE
+    ? `共 ${total} 个国家 · 第 ${impactPageNum}/${pages} 页 <button class="pg-btn" ${impactPageNum<=1?'disabled':''} onclick="gotoImpactPage(${impactPageNum-1})">‹</button>` +
+      Array.from({length:pages}, (_,i)=>`<button class="pg-btn ${i+1===impactPageNum?'cur':''}" onclick="gotoImpactPage(${i+1})">${i+1}</button>`).join('') +
+      `<button class="pg-btn" ${impactPageNum>=pages?'disabled':''} onclick="gotoImpactPage(${impactPageNum+1})">›</button>`
+    : '';
+}
+
+function renderCountryImpactPanel(x){
+  const {bm, am, summary} = diffTypes(x.before, x.after);
+  const beforeTree = buildOrgTree(x.country, x.before, bm);
+  const afterTree = x.after ? buildOrgTree(x.country, x.after, am) : null;
+  const beforeHtml = renderTreeHtml(beforeTree, 0);
+  const afterHtml = afterTree
+    ? renderTreeHtml(afterTree, 0)
+    : `<div class="warn-block" style="margin:12px"><div class="warn-title">⚠️ 该国家将移出链路【${x.before.chainId}】</div><div class="form-hint" style="margin-top:6px">调整后不再归属本关系链，原有组织节点将全部停用。</div></div>`;
+  return `
     <div class="panel country-impact">
       <div class="panel-head">
         <h2>${x.country}</h2>
@@ -1425,28 +1519,32 @@ function renderImpactPage(){
         </div>
       </div>
     </div>`;
-  }).join('');
-  $('impactSummary').innerHTML = `
-    <div class="panel-head"><h2>本次调整汇总</h2><span class="sub">按受影响组织节点统计（与下方高亮节点一致）</span></div>
-    <div class="panel-body">
-      <span class="sum-item s-add">新增涉及 <b>${stats.add}</b> 个组织节点</span>
-      <span class="sum-item s-del">删除涉及 <b>${stats.del}</b> 个组织节点</span>
-      <span class="sum-item s-chg">变更涉及 <b>${stats.chg}</b> 个组织节点</span>
-    </div>`;
-  $('impactTrees').innerHTML = panelsHtml + `
-    <div class="tree-legend">
-      <span><span class="legend-box lb-add"></span>新增节点（绿）</span>
-      <span><span class="legend-box lb-del"></span>删除 / 停用节点（红）</span>
-      <span><span class="legend-box lb-chg"></span>变更节点（蓝）</span>
-      <span>默认仅展开变更节点所在路径，未变更节点默认折叠</span>
+}
+
+function renderCalcLoadingPanel(x){
+  return `
+    <div class="panel country-impact">
+      <div class="panel-head">
+        <h2>${x.country}</h2>
+        <span class="badge badge-orange">${x.reason}</span>
+        <span class="sub">组织树变更计算中…</span>
+      </div>
+      <div class="calc-loading">
+        <div class="spinner"></div>
+        <div>该国家的组织树变更计算中，完成后自动展示调整前后对比<br><span class="form-hint">每 5 秒自动刷新，也可点击右上角「刷新」立即查看</span></div>
+      </div>
     </div>`;
 }
 
 function backFromImpact(){
+  clearInterval(calcTimer); calcTimer = null;
   $('impactPage').classList.remove('open'); // 返回关系链编辑弹窗，草稿保留
 }
 
 function confirmImpactSave(){
+  const doneN = impactData.filter(x=>calcDone[x.country]).length;
+  if(doneN < impactData.length){ toast(`仍有 ${impactData.length - doneN} 个国家计算中，请等待全部计算完成后再提交`, true); return; }
+  clearInterval(calcTimer); calcTimer = null;
   $('impactPage').classList.remove('open');
   doSaveChain();
   impactData = [];
