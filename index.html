@@ -659,7 +659,6 @@
     <div style="margin-left:auto" class="form-hint">确认结构变化符合预期后，本次调整才会最终生效</div>
   </div>
   <div class="impact-body">
-    <div class="panel" id="impactCountryList" style="margin-bottom:16px"></div>
     <div class="panel" id="impactSummary" style="margin-bottom:16px"></div>
     <div id="impactTrees"></div>
   </div>
@@ -1396,9 +1395,6 @@ function goImpactPage(){
 
 function renderImpactPage(){
   $('impactCountryCount').textContent = impactData.length;
-  $('impactCountryList').innerHTML = `
-    <div class="panel-head"><h2>本次调整涉及组织数据调整的国家/地区</h2><span class="sub">共 ${impactData.length} 个，请逐个国家确认调整前后的组织树结构变化</span></div>
-    <div class="panel-body">${impactData.map(x=>`<span class="impact-chip">${x.country}｜${x.summary}</span>`).join('')}</div>`;
   const stats = {add:0, del:0, chg:0};
   const panelsHtml = impactData.map(x=>{
     const {bm, am, summary} = diffTypes(x.before, x.after);
