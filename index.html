@@ -562,7 +562,7 @@
         </div>
         <div class="chain-preview" id="chainPreview"></div>
         <div class="pick-panel" id="typePickList" style="margin-top:10px"></div>
-        <div class="form-hint">校验规则：链路内层级必须排序值升序，禁止排序值颠倒、禁止同排序值类型同时选入一条链路（勾选后同排序值类型自动置灰）；门店为必选层级；链路最后一级不一定是门店，可能存在排序值高于门店的类型（如门店小组）。</div>
+        <div class="form-hint">校验规则：链路内层级必须排序值升序，禁止排序值颠倒、禁止同排序值类型同时选入一条链路（勾选后同排序值类型自动置灰）；门店为必选层级；链路最后一级不一定是门店，可能存在排序值高于门店的类型（如门店小组）；<b>共享节点父唯一</b>——调链（层级插入/移除/国家迁移）导致跨国共享节点的父层级在国家间不一致时，报错「请先修改组织节点（解除共享或新建节点），再调整组织链」。</div>
       </div>
 
       <div class="form-row">
@@ -607,6 +607,20 @@
     <div class="modal-foot">
       <button class="btn" onclick="cancelMigrate()">取消</button>
       <button class="btn btn-primary" onclick="confirmMigrate()">确认迁移</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 弹窗：共享节点父冲突 ============ -->
+<div class="modal-mask" id="pcModal">
+  <div class="modal wide">
+    <div class="modal-head">
+      <h3>共享节点父冲突</h3>
+      <button class="modal-close" onclick="closeModal('pcModal')">✕</button>
+    </div>
+    <div class="modal-body" id="pcBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-primary" onclick="closeModal('pcModal')">我知道了</button>
     </div>
   </div>
 </div>
@@ -698,6 +712,7 @@ const DATA = {
       {id:'1004', key:'sales_district', name:'销售小区', codePrefix:'XSXQ', rank:40, countries:['日本','新加坡','马来西亚'], updatedBy:'张伟（zhangwei5）', updatedAt:'2026-11-25 09:15:00'},
       {id:'1005', key:'city', name:'城市', codePrefix:'CS', rank:50, countries:['德国','法国'], updatedBy:'王芳（wangfang3）', updatedAt:'2026-11-20 16:45:00'},
       {id:'1006', key:'sales_country', name:'销售国家', codePrefix:'XSGJ', rank:30, countries:[], updatedBy:'王芳（wangfang3）', updatedAt:'2026-11-20 16:45:00'},
+      {id:'1007', key:'sales_zone', name:'销售片区', codePrefix:'XSPQ', rank:15, countries:[], updatedBy:'张伟（zhangwei5）', updatedAt:'2026-12-25 11:20:00'},
       {id:'1099', key:'store', name:'门店', codePrefix:'MD', rank:90, countries:['日本','新加坡','马来西亚','德国','法国','菲律宾','泰国','越南','印度尼西亚','韩国'], updatedBy:'系统预置', updatedAt:'2026-01-01 00:00:00'},
       {id:'1095', key:'store_group', name:'门店小组', codePrefix:'MDXZ', rank:100, countries:['日本','新加坡','马来西亚'], updatedBy:'李艳（liyan66）', updatedAt:'2026-11-28 14:30:00'},
     ],
@@ -707,6 +722,7 @@ const DATA = {
        activeNodes:{'日本':{count:10, types:['销售大区','销售小区'], nodes:['DQA3784','XQS47857','DQA3785','XQS47858']}}},
       {id:'CHAIN-S-002', combo:['销售区域','销售大区','销售市场','城市','门店'], gran:{'销售区域':0,'销售大区':1,'销售市场':2,'城市':3},
        countries:['德国','法国'], updatedBy:'张伟（zhangwei5）', updatedAt:'2026-11-25 10:00:00',
+       sharedNodes:{'销售大区':['DQA3784','XQS47857']},
        activeNodes:{'德国':{count:10, types:['销售大区','城市'], nodes:['DQA3784','XQS47857']}}},
       {id:'CHAIN-S-003', combo:['销售区域','门店'], gran:{'销售区域':0},
        countries:['菲律宾'], updatedBy:'王芳（wangfang3）', updatedAt:'2026-11-20 17:00:00', activeNodes:{}},
@@ -1112,6 +1128,10 @@ function pickCountry(country, checked){
       if(added.length){
         li += `<li>新链路中新增【${added.map(n=>{const t=typeOf(n);return `${t.id}-${t.name}`;}).join('、')}】，确认后该国家需由业务手动新增该组织类型下的组织节点</li>`;
       }
+      const preview = findParentConflict(owner, country, getDraftCombo());
+      if(preview){
+        li += `<li style="color:var(--red)">⚠️ 共享节点预警：层级【${preview.B}】下存在跨国共享节点【${preview.sharedIds.join('、')}】（同时服务于【${[country,...preview.staying].join('、')}】）。若最终未将【${preview.staying.join('、')}】一并迁移，保存时将报父节点冲突——请先修改组织节点（解除共享或新建节点），再调整组织链</li>`;
+      }
       pendingMigrate = {country, owner:owner.id};
       $('migrateBody').innerHTML = `
         <div class="warn-block">
@@ -1152,6 +1172,46 @@ function cancelMigrate(){
   renderCountryGrid();
 }
 
+/* ================= 共享节点父唯一校验 ================= */
+// 调链（层级插入/移除/国家迁移）导致共享节点的父层级在国家间不一致时拦截
+// owner: 国家原绑定关系链；country: 迁移国家；draftCombo: 目标链路层级（rank 升序）
+function findParentConflict(owner, country, draftCombo){
+  const oc = [...owner.combo].sort((a,b)=>(typeOf(a)?.rank??0)-(typeOf(b)?.rank??0));
+  const dc = [...draftCombo];
+  const staying = owner.countries.filter(c=>c!==country && !draftState.countries.includes(c));
+  if(!staying.length) return null; // 链路国家全部随迁，父层级统一变化，无冲突
+  const shared = owner.sharedNodes || {};
+  for(const B of oc){
+    const oi = oc.indexOf(B), di = dc.indexOf(B);
+    if(di < 0) continue; // B 层整体移除，不存在父节点不唯一问题
+    const oldParent = oi>0 ? oc[oi-1] : null;
+    const newParent = di>0 ? dc[di-1] : null;
+    if(oldParent===newParent) continue;
+    const sharedIds = shared[B] || [];
+    if(!sharedIds.length) continue; // 非共享节点，父层级变化仅影响迁移国家自身
+    return {B, oldParent, newParent, sharedIds, staying};
+  }
+  return null;
+}
+
+function showParentConflict(country, x){
+  const pn = n=>n?typeLabel(n):DATA[curCh].hq;
+  $('pcBody').innerHTML = `
+    <div class="danger-block">
+      <b>⚠️ 调整组织链将导致共享节点出现两个父节点</b><br><br>
+      层级 ${typeLabel(x.B)} 下的组织节点 <b>【${x.sharedIds.join('、')}】</b> 为跨国共享节点，同时服务于【${[country,...x.staying].join('、')}】。<br><br>
+      本次调整后：<br>
+      &nbsp;&nbsp;【${x.staying.join('、')}】（留在原链路）：${pn(x.oldParent)} → ${typeLabel(x.B)}<br>
+      &nbsp;&nbsp;【${country}】（迁移至新链路）：${pn(x.newParent)} → ${typeLabel(x.B)}<br><br>
+      同一共享节点将同时挂在【${pn(x.oldParent)}】和【${pn(x.newParent)}】之下，父节点不唯一。
+    </div>
+    <div class="warn-block" style="margin-top:12px">
+      <div class="warn-title">👉 请先修改组织节点（解除共享或新建节点），再调整组织链</div>
+      <div class="form-hint" style="margin-top:6px">解法：解除共享（将共享节点拆分为各国独立节点）或新建节点（为迁移国家新建独立组织节点并重新挂接）后，再执行链路调整。</div>
+    </div>`;
+  openModal('pcModal');
+}
+
 function isDuplicateChain(combo, grans, excludeId){
   return DATA[curCh].chains.find(c=>{
     if(c.id===excludeId) return false;
@@ -1189,6 +1249,13 @@ function saveChain(){
       toast(`${typeLabel(combo[i+1])}划分粒度 必须 小于 ${typeLabel(combo[i])}的划分粒度【${granName(grans[combo[i]])}】`);
       return;
     }
+  }
+  // ===== 共享节点父唯一校验：调链引发父冲突时拦截 =====
+  for(const country of [...draftState.countries]){
+    const owner = DATA[curCh].chains.find(c=>c.id!==editChainId && c.countries.includes(country));
+    if(!owner) continue;
+    const conflict = findParentConflict(owner, country, combo);
+    if(conflict){ showParentConflict(country, conflict); return; }
   }
   // ===== 最终保存前：组织数据影响检测（二次确认） =====
   const impacts = computeImpact();
