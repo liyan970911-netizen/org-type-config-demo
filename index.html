@@ -562,7 +562,7 @@
         </div>
         <div class="chain-preview" id="chainPreview"></div>
         <div class="pick-panel" id="typePickList" style="margin-top:10px"></div>
-        <div class="form-hint">校验规则：链路内层级必须排序值升序，禁止排序值颠倒、禁止同排序值类型同时选入一条链路（勾选后同排序值类型自动置灰）；门店为必选层级；链路最后一级不一定是门店，可能存在排序值高于门店的类型（如门店小组）。</div>
+        <div class="form-hint">校验规则：链路内层级必须排序值升序，禁止排序值颠倒、禁止同排序值类型同时选入一条链路（勾选后同排序值类型自动置灰）；门店为必选层级；链路最后一级不一定是门店，可能存在排序值高于门店的类型（如门店小组）。<br><b>总部与国家之间最多两层</b>：高于国家层级的组织类型最多选择 2 个，超出置灰不可选、保存时报错「请先修改组织节点，再调整组织链」——若为部分国家在共享节点间插入层级（如 德国 A→B→…、法国 A→X→B→…），共享节点 B 将同时挂在 A 和 X 下，违反「组织节点父节点唯一」约束。</div>
       </div>
 
       <div class="form-row">
@@ -988,13 +988,15 @@ function renderTypePickList(){
   const locked = !!(chain && chain.countries.length>0);
   const selectedRanks = {};
   draftState.combo.forEach(n=>{ const t=typeOf(n); if(t) selectedRanks[t.rank]=n; });
+  const aboveTotal = draftState.combo.filter(n=>{const tt=typeOf(n); return tt && tt.level==='above';}).length;
   const list = DATA[curCh].types.slice().sort((a,b)=>a.rank-b.rank);
   $('typePickList').innerHTML = list.map(t=>{
     const isStoreNode = t.rank>=90; // 门店及其以下层级：无需选择划分粒度
     const isStore = t.name==='门店';
     const checked = draftState.combo.includes(t.name);
     const sameRankBlocked = !checked && selectedRanks[t.rank] && selectedRanks[t.rank]!==t.name;
-    const disabled = isStore || (locked && !checked) || sameRankBlocked;
+    const aboveBlocked = !checked && t.level==='above' && aboveTotal>=2; // 总部与国家之间最多两层
+    const disabled = isStore || (locked && !checked) || sameRankBlocked || aboveBlocked;
     const g = draftState.grans[t.name] ?? 0;
     const granCell = isStoreNode
       ? '<span style="width:130px;text-align:center;color:var(--text-3);font-size:12px">— 无需选择</span>'
@@ -1003,7 +1005,7 @@ function renderTypePickList(){
       </select>`;
     return `<div class="pick-row ${disabled?'disabled':''}">
       <input type="checkbox" ${checked?'checked':''} ${disabled?'disabled':''} onchange="toggleType('${t.name}', this.checked)" ${isStore?'title="门店为必选层级"':''}>
-      <div class="pick-name"><b>【${t.id}】-${t.name}</b><span class="muted">rank ${t.rank.toFixed(2)}${isStore?' · 必选':''}${isStoreNode&&!isStore?' · 无需粒度':''}</span>${sameRankBlocked?`<span class="muted" style="color:var(--red)">与【${typeOf(selectedRanks[t.rank]).id}】-${selectedRanks[t.rank]} 同排序值，置灰不可选</span>`:''}</div>
+      <div class="pick-name"><b>【${t.id}】-${t.name}</b><span class="muted">rank ${t.rank.toFixed(2)}${isStore?' · 必选':''}${isStoreNode&&!isStore?' · 无需粒度':''}</span>${sameRankBlocked?`<span class="muted" style="color:var(--red)">与【${typeOf(selectedRanks[t.rank]).id}】-${selectedRanks[t.rank]} 同排序值，置灰不可选</span>`:''}${aboveBlocked?'<span class="muted" style="color:var(--red)">总部与国家之间最多两层，国家层级之上已满 2 层，置灰不可选；请先修改组织节点，再调整组织链</span>':''}</div>
       ${granCell}
     </div>`;
   }).join('');
@@ -1017,6 +1019,13 @@ function toggleType(name, checked){
     if(sameRank.length){
       toast(`禁止同排序值类型同时选入一条链路：${typeLabel(name)} 与 ${typeLabel(sameRank[0])} 排序值均为 ${t.rank.toFixed(2)}`);
       renderTypePickList(); return;
+    }
+    if(t.level==='above'){
+      const aboveN = draftState.combo.filter(n=>{const tt=typeOf(n); return tt && tt.level==='above';}).length;
+      if(aboveN>=2){
+        toast(`总部与国家之间最多两层：国家层级之上已有 2 层，再插入${typeLabel(name)}会使共享节点出现两个父节点（如 德国 A→B、法国 A→X→B），请先修改组织节点，再调整组织链`);
+        renderTypePickList(); return;
+      }
     }
     if(!draftState.combo.includes(name)) draftState.combo.push(name);
     if(draftState.grans[name]===undefined && t.rank<90) draftState.grans[name]=0;
@@ -1180,6 +1189,12 @@ function saveChain(){
   for(let i=0;i<combo.length-1;i++){
     const a = typeOf(combo[i]), b = typeOf(combo[i+1]);
     if(a.rank >= b.rank){ toast(`链路内层级必须排序值升序：${typeLabel(combo[i])}（${a.rank.toFixed(2)}）→ ${typeLabel(combo[i+1])}（${b.rank.toFixed(2)}）不合规`); return; }
+  }
+  // 总部与国家之间最多两层（共享节点父节点唯一约束的前置校验）
+  const above = combo.filter(n=>{const t=typeOf(n); return t && t.level==='above';});
+  if(above.length>2){
+    toast(`总部与国家之间最多两层，国家层级之上已有 ${above.length} 层（${above.join('→')}）。强行插入会使共享节点出现两个父节点，请先修改组织节点，再调整组织链`);
+    return;
   }
   // 粒度校验（仅两端都有粒度定义的相邻层级对）
   for(let i=0;i<combo.length-1;i++){
