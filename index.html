@@ -615,7 +615,7 @@
 <div class="modal-mask" id="pcModal">
   <div class="modal wide">
     <div class="modal-head">
-      <h3>共享节点父冲突</h3>
+      <h3>请先修改组织节点，再调整组织链</h3>
       <button class="modal-close" onclick="closeModal('pcModal')">✕</button>
     </div>
     <div class="modal-body" id="pcBody"></div>
@@ -1197,7 +1197,6 @@ function findParentConflict(owner, country, draftCombo){
 function showParentConflict(country, x){
   $('pcBody').innerHTML = `
     <div class="warn-block">
-      <div class="warn-title">👉 请先修改组织节点（解除共享或新建节点），再调整组织链</div>
       层级 ${typeLabel(x.B)} 下的组织节点 <b>【${x.sharedIds.join('、')}】</b> 为跨国共享节点，同时服务于【${[country,...x.staying].join('、')}】。
     </div>`;
   openModal('pcModal');
