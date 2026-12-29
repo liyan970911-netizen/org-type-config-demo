@@ -1201,7 +1201,8 @@ function findParentConflict(owner, country, draftCombo){
 function showParentConflict(country, x){
   $('pcBody').innerHTML = `
     <div class="warn-block">
-      层级 ${typeLabel(x.B)} 下的组织节点 <b>【${x.sharedIds.join('、')}】</b> 为跨国共享节点，同时服务于【${[country,...x.staying].join('、')}】。
+      层级 ${typeLabel(x.B)} 下的<b>【${x.sharedIds.length}】</b>个组织节点 <b>【${x.sharedIds.join('、')}】</b> 为跨国共享节点，同时服务于【${[country,...x.staying].join('、')}】。<br>
+      请将共享节点包含的国家同时迁移，或者将共享节点先拆分后再调整组织链。
     </div>`;
   openModal('pcModal');
 }
