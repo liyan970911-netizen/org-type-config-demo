@@ -1678,9 +1678,10 @@ function execAllDone(){
   const failed = execState.list.filter(c=>execState.status[c]==='fail');
   if(failed.length){
     execState.running = false;
-    $('impactBackBtn').disabled = false;
+    $('impactBackBtn').style.display = 'none';      // 失败时不提供「返回修改」
+    $('impactConfirmBtn').style.display = 'none';  // 失败时不提供「确认调整并最终生效」
     renderExecUI();
-    toast(`❌ 国家【${failed.join('、')}】执行失败，请点击「重试失败国家」或返回修改`, true);
+    toast(`❌ 国家【${failed.join('、')}】执行失败，请点击「重试失败国家」`, true);
     return;
   }
   toast('✅ 全部国家执行成功，本次调整已最终生效');
@@ -1709,6 +1710,8 @@ function resetExecUI(){
   $('impactExecPanel').style.display = 'none';
   $('impactExecPanel').innerHTML = '';
   $('impactRetryBtn').style.display = 'none';
+  $('impactBackBtn').style.display = '';
+  $('impactConfirmBtn').style.display = '';
   $('impactBackBtn').disabled = false;
   renderCalcUI._sig = null;
 }
