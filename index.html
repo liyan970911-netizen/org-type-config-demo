@@ -1195,19 +1195,10 @@ function findParentConflict(owner, country, draftCombo){
 }
 
 function showParentConflict(country, x){
-  const pn = n=>n?typeLabel(n):DATA[curCh].hq;
   $('pcBody').innerHTML = `
-    <div class="danger-block">
-      <b>⚠️ 不允许调整后出现两个父节点，本次调整无法保存（已拦截，未生效）</b><br><br>
-      层级 ${typeLabel(x.B)} 下的组织节点 <b>【${x.sharedIds.join('、')}】</b> 为跨国共享节点，同时服务于【${[country,...x.staying].join('、')}】。<br><br>
-      若按本次调整保存，该共享节点将出现两个父节点：<br>
-      &nbsp;&nbsp;【${x.staying.join('、')}】（留在原链路）：${pn(x.oldParent)} → ${typeLabel(x.B)}<br>
-      &nbsp;&nbsp;【${country}】（迁移至新链路）：${pn(x.newParent)} → ${typeLabel(x.B)}<br><br>
-      同一共享节点将同时挂在${pn(x.oldParent)}和${pn(x.newParent)}之下，父节点不唯一，系统不允许此类调整。
-    </div>
-    <div class="warn-block" style="margin-top:12px">
+    <div class="warn-block">
       <div class="warn-title">👉 请先修改组织节点（解除共享或新建节点），再调整组织链</div>
-      <div class="form-hint" style="margin-top:6px">解法：解除共享（将共享节点拆分为各国独立节点）或新建节点（为迁移国家新建独立组织节点并重新挂接）后，再执行链路调整。</div>
+      层级 ${typeLabel(x.B)} 下的组织节点 <b>【${x.sharedIds.join('、')}】</b> 为跨国共享节点，同时服务于【${[country,...x.staying].join('、')}】。
     </div>`;
   openModal('pcModal');
 }
